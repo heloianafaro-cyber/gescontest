@@ -12,6 +12,7 @@ export function PodioTorneio({ podio }: { podio: PodioDoTorneio }) {
           <span aria-hidden>{MEDALHA[c.posicao]}</span>
           <span className="w-8 text-muted-foreground">{c.posicao}º</span>
           <span className="font-medium">{podio.nomes.get(c.equipeId) ?? "—"}</span>
+          {podio.marcas?.get(c.equipeId) && <span className="text-muted-foreground">{podio.marcas.get(c.equipeId)}</span>}
         </li>
       ))}
     </ol>

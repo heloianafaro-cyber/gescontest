@@ -3,7 +3,7 @@
 export type Lado = "A" | "B";
 
 export type EntradaResultado = {
-  formato: string | null; // CORRIDO | SETS | LUTA
+  formato: string | null; // CORRIDO | SETS | LUTA | MENTE
   mataMata: boolean;
   acao: "encerrar" | "wo";
   setsParaVencer: number | null;
@@ -43,7 +43,7 @@ const vazio: ResultadoValido = {
 const inteiro = (n: number | null) => n !== null && Number.isInteger(n) && n >= 0;
 
 export function interpretarResultado(e: EntradaResultado): { erro: string } | { resultado: ResultadoValido } {
-  if (e.formato !== "CORRIDO" && e.formato !== "SETS" && e.formato !== "LUTA") {
+  if (e.formato !== "CORRIDO" && e.formato !== "SETS" && e.formato !== "LUTA" && e.formato !== "MENTE") {
     return { erro: "Este formato de modalidade não tem jogos com placar." };
   }
 
@@ -53,7 +53,7 @@ export function interpretarResultado(e: EntradaResultado): { erro: string } | { 
     const vencedor: Lado = e.woLado === "A" ? "B" : "A";
     let pv: number | null = null;
     let pp: number | null = null;
-    if (e.formato === "CORRIDO") {
+    if (e.formato === "CORRIDO" || e.formato === "MENTE") {
       pv = e.woPlacarVencedor ?? 1;
       pp = e.woPlacarPerdedor ?? 0;
     } else if (e.formato === "SETS") {
@@ -100,6 +100,9 @@ export function interpretarResultado(e: EntradaResultado): { erro: string } | { 
     if (a !== need && b !== need) return { erro: `Ninguém venceu ${need} sets ainda; confira os sets informados.` };
     return { resultado: { ...vazio, placarA: a, placarB: b, vencedor: a > b ? "A" : "B", sets: e.sets } };
   }
+
+  // ---- Esportes da mente (RN272): vitória 1x0, empate 0x0 ou derrota 0x1; no mata-mata, empate pede o vencedor ----
+  if (e.formato === "MENTE" && (e.placarA === null || e.placarB === null)) return { erro: "Escolha o resultado da partida." };
 
   // ---- Placar corrido ----
   if (!inteiro(e.placarA) || !inteiro(e.placarB)) return { erro: "Informe o placar dos dois lados (números inteiros)." };

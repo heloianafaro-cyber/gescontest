@@ -14,16 +14,24 @@ export function montarDados(formato: string | null, d: DadosTorneio, cfg: Config
   }
 
   const comPlacar = formato === "CORRIDO" || formato === "SETS";
+  const mente = formato === "MENTE"; // RN273: pontos em meios-pontos (vitória 2, empate 1, derrota 0)
   const rodizio = d.sistemaDisputa === "RODIZIO";
   const eliminatorio = d.sistemaDisputa === "ELIMINATORIO";
   const misto = d.sistemaDisputa === "MISTO";
   const temMataMata = eliminatorio || misto;
-  const pontua = comPlacar && (rodizio || misto);
+  const pontua = (comPlacar || mente) && (rodizio || misto);
 
   // Rodízio
   const turnos = rodizio ? (d.turnos ?? 1) : 1;
   if (rodizio && turnos !== 1 && turnos !== 2) {
     return { erro: "Escolha turno simples ou turno e returno." };
+  }
+
+  // Suíço (RN276): só esportes da mente; o coordenador define quantas rodadas.
+  const suico = d.sistemaDisputa === "SUICO";
+  if (suico) {
+    if (d.rodadasSuico === undefined || d.rodadasSuico < 1) return { erro: "Informe quantas rodadas o torneio terá (mínimo 1)." };
+    if (d.rodadasSuico > 30) return { erro: "O suíço pode ter no máximo 30 rodadas." };
   }
 
   // Misto (grupos + mata-mata)
@@ -87,7 +95,7 @@ export function montarDados(formato: string | null, d: DadosTorneio, cfg: Config
   }
 
   // Duração dos jogos (RN136): modalidades por marca ou sem placar não têm jogos
-  const temJogos = comPlacar || formato === "LUTA";
+  const temJogos = comPlacar || formato === "LUTA" || mente;
   let numTempos: number | null = null;
   let duracaoTempoMin: number | null = null;
   let intervaloTemposMin: number | null = null;
@@ -136,6 +144,7 @@ export function montarDados(formato: string | null, d: DadosTorneio, cfg: Config
       nome: d.nome,
       sistemaDisputa: d.sistemaDisputa,
       turnos,
+      rodadasSuico: suico ? (d.rodadasSuico ?? null) : null,
       variante,
       terceiroLugar,
       jogosPorSerie,
@@ -144,9 +153,9 @@ export function montarDados(formato: string | null, d: DadosTorneio, cfg: Config
       classificadosPorGrupo: misto ? (d.classificadosPorGrupo ?? null) : null,
       melhoresPosicao: misto ? (d.melhoresPosicao ?? null) : null,
       melhoresVagas: misto ? (d.melhoresVagas ?? null) : null,
-      pontosVit: pontua ? (d.pontosVit ?? 3) : 3,
-      pontosEmp: pontua ? (d.pontosEmp ?? 1) : 1,
-      pontosDer: pontua ? (d.pontosDer ?? 0) : 0,
+      pontosVit: mente ? 2 : pontua ? (d.pontosVit ?? 3) : 3,
+      pontosEmp: mente ? 1 : pontua ? (d.pontosEmp ?? 1) : 1,
+      pontosDer: mente ? 0 : pontua ? (d.pontosDer ?? 0) : 0,
       setsParaVencer: formato === "SETS" ? (d.setsParaVencer ?? null) : null,
       pontosPorSet: formato === "SETS" ? (d.pontosPorSet ?? null) : null,
       pontosSetDecisivo: formato === "SETS" ? (d.pontosSetDecisivo ?? null) : null,

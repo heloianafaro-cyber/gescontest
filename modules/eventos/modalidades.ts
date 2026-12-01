@@ -19,8 +19,10 @@ function paraBanco(d: Dados) {
     maxAtletas: d.maxAtletas,
     minEquipes: d.minEquipes,
     formatoPlacar: d.formatoPlacar ?? null,
+    // RN280: o tipo de esporte só existe nos jogos com placar (ou sem placar).
+    tipoJogo: !d.formatoPlacar || d.formatoPlacar === "CORRIDO" || d.formatoPlacar === "SETS" ? (d.tipoJogo ?? null) : null,
     criteriosDesempate:
-      d.formatoPlacar === "CORRIDO" || d.formatoPlacar === "SETS"
+      d.formatoPlacar === "CORRIDO" || d.formatoPlacar === "SETS" || d.formatoPlacar === "MENTE"
         ? ([d.criterio1, d.criterio2, d.criterio3, d.criterio4, d.criterio5, d.criterio6].filter(Boolean) as string[])
         : [],
     desempateMataMata: d.formatoPlacar === "CORRIDO" ? (d.desempateMataMata ?? null) : null,

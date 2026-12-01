@@ -5,6 +5,7 @@ import { exigirCoordenadorDoEvento } from "@/modules/eventos/acesso";
 import { jogosDoEvento } from "@/modules/publico/consultas";
 import { chaveDia, rotuloDia } from "@/modules/publico/formato";
 import { diaCurto, diasRecomendados, situacaoDoDia } from "@/modules/boletins/conteudo";
+import { provasDoEvento, statusDasProvasPorDia } from "@/modules/boletins/provas-dia-db";
 import { excluirBoletim, gerarBoletim, publicarBoletim, despublicarBoletim } from "@/modules/boletins/acoes";
 import { Button } from "@/components/ui/button";
 
@@ -22,8 +23,9 @@ export default async function Boletins({
   const aviso = await searchParams;
   const { evento } = await exigirCoordenadorDoEvento(eventoId);
 
-  const [jogos, boletins] = await Promise.all([
+  const [jogos, provasEv, boletins] = await Promise.all([
     jogosDoEvento(eventoId),
+    provasDoEvento(eventoId),
     prisma.boletim.findMany({
       where: { eventoId },
       orderBy: { id: "desc" },
@@ -37,6 +39,7 @@ export default async function Boletins({
     const k = chaveDia(j.dataHora);
     porDia.set(k, [...(porDia.get(k) ?? []), { status: j.resultado.status }]);
   }
+  for (const [dia, ps] of statusDasProvasPorDia(provasEv)) porDia.set(dia, [...(porDia.get(dia) ?? []), ...ps]);
   const dias = [...porDia.entries()]
     .sort((a, b) => a[0].localeCompare(b[0]))
     .map(([dia, js]) => {
@@ -49,7 +52,7 @@ export default async function Boletins({
     chaveDia(new Date())
   );
 
-  const geral = situacaoDoDia(jogos.map((j) => ({ status: j.resultado.status })));
+  const geral = situacaoDoDia([...jogos.map((j) => ({ status: j.resultado.status })), ...provasEv.map((p) => ({ status: p.status }))]);
   const final = boletins.find((b) => b.tipo === "FINAL") ?? null;
   const base = `/coordenador/eventos/${eventoId}/boletins`;
 
@@ -86,21 +89,21 @@ export default async function Boletins({
         <div className="rounded-lg border border-amber-300 p-3 text-sm">
           <p className="font-medium">Recomendado: divulgar o boletim</p>
           <p>
-            Todos os jogos terminaram em {recomendados.map(diaCurto).join(", ")}. Gere o boletim do dia, revise e publique.
+            Todos os jogos e provas terminaram em {recomendados.map(diaCurto).join(", ")}. Gere o boletim do dia, revise e publique.
           </p>
         </div>
       )}
 
       <section className="space-y-2">
         <h2 className="font-medium">Boletins diários</h2>
-        {dias.length === 0 && <p className="text-sm">Ainda não há jogos com horário neste evento.</p>}
+        {dias.length === 0 && <p className="text-sm">Ainda não há jogos ou provas com horário neste evento.</p>}
         <ul className="space-y-2">
           {dias.map((d) => (
             <li key={d.dia} className="space-y-1 rounded-lg border p-3 text-sm">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <span className="font-medium capitalize">{rotuloDia(d.dia)}</span>
                 <span className={d.completo ? "text-green-700" : "text-muted-foreground"}>
-                  {d.terminados} de {d.total} jogo(s) com resultado{d.completo ? " · dia completo" : ""}
+                  {d.terminados} de {d.total} jogo(s) e prova(s) com resultado{d.completo ? " · dia completo" : ""}
                 </span>
               </div>
               <div className="flex flex-wrap items-center gap-3">
@@ -126,7 +129,7 @@ export default async function Boletins({
       <section className="space-y-2">
         <h2 className="font-medium">Boletim final</h2>
         <p className="text-sm text-muted-foreground">
-          Resultados, classificações e pódios de todo o evento. {geral.terminados} de {geral.total} jogo(s) com resultado.
+          Resultados, classificações e pódios de todo o evento. {geral.terminados} de {geral.total} jogo(s) e prova(s) com resultado.
         </p>
         <div className="flex flex-wrap items-center gap-3 text-sm">
           {(!final || final.status === "RASCUNHO") && geral.terminados > 0 && (

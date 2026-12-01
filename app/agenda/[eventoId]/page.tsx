@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { LinkAgenda } from "@/components/link-agenda";
 import { InstrucoesAgenda } from "@/components/instrucoes-agenda";
+import { CATEGORIAS, categoriaDoFormato, type Categoria } from "@/modules/torneios/categorias";
 
 export const instant = false;
 
@@ -19,6 +20,8 @@ export default async function AgendaDoEventoPublica({ params }: { params: Promis
         select: {
           id: true,
           nome: true,
+          formatoPlacar: true,
+          tipoJogo: true,
           mae: { select: { nome: true } },
           torneios: { orderBy: { nome: "asc" }, select: { id: true, nome: true } },
           equipes: {
@@ -44,6 +47,14 @@ export default async function AgendaDoEventoPublica({ params }: { params: Promis
   const rotuloMod = (m: (typeof evento.modalidades)[number]) => (m.mae ? `${m.mae.nome} — ${m.nome}` : m.nome);
   const modalidades = [...evento.modalidades].sort((a, b) => rotuloMod(a).localeCompare(rotuloMod(b), "pt-BR"));
 
+  // RN290: os links de calendário por modalidade ficam separados por categoria (só com mais de uma no evento).
+  const porCategoria = new Map<Categoria, typeof modalidades>();
+  for (const m of modalidades) {
+    const k = categoriaDoFormato(m.formatoPlacar, m.tipoJogo);
+    porCategoria.set(k, [...(porCategoria.get(k) ?? []), m]);
+  }
+  const grupos = CATEGORIAS.filter((c) => porCategoria.has(c.valor)).map((c) => ({ rotulo: c.rotulo, itens: porCategoria.get(c.valor)! }));
+
   return (
     <main className="space-y-6 p-8">
       <div className="space-y-1">
@@ -60,16 +71,21 @@ export default async function AgendaDoEventoPublica({ params }: { params: Promis
 
       <section className="max-w-3xl space-y-2">
         <h2 className="font-medium">Por modalidade e torneio</h2>
-        <div className="space-y-3">
-          {modalidades.map((m) => (
-            <div key={m.id} className="space-y-1">
-              <LinkAgenda caminho={`/calendario/modalidade/${m.id}.ics`} rotulo={rotuloMod(m)} />
-              {m.torneios.length > 1 &&
-                m.torneios.map((t) => (
-                  <div key={t.id} className="pl-6">
-                    <LinkAgenda caminho={`/calendario/torneio/${t.id}.ics`} rotulo={t.nome} />
-                  </div>
-                ))}
+        <div className="space-y-5">
+          {grupos.map((g) => (
+            <div key={g.rotulo} className="space-y-3">
+              {grupos.length > 1 && <h3 className="text-sm font-semibold text-muted-foreground">{g.rotulo}</h3>}
+              {g.itens.map((m) => (
+                <div key={m.id} className="space-y-1">
+                  <LinkAgenda caminho={`/calendario/modalidade/${m.id}.ics`} rotulo={rotuloMod(m)} />
+                  {m.torneios.length > 1 &&
+                    m.torneios.map((t) => (
+                      <div key={t.id} className="pl-6">
+                        <LinkAgenda caminho={`/calendario/torneio/${t.id}.ics`} rotulo={t.nome} />
+                      </div>
+                    ))}
+                </div>
+              ))}
             </div>
           ))}
         </div>

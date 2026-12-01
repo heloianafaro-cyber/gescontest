@@ -71,8 +71,9 @@ export function calcularPodio(e: EntradaPodio): ResultadoPodio {
   if (jogos.length === 0) return vazio("Os jogos ainda não foram gerados.");
   if (!jogos.every((j) => terminado(j.status))) return vazio("Há jogos ainda sem resultado.");
 
-  if (e.sistema === "RODIZIO") {
-    if (!e.tabela) return vazio("Sem tabela de classificação.");
+  // Rodízio e suíço: o pódio sai da tabela. No suíço a tabela só vale com todas as rodadas jogadas (RN279).
+  if (e.sistema === "RODIZIO" || e.sistema === "SUICO") {
+    if (!e.tabela) return vazio(e.sistema === "SUICO" ? "O torneio ainda tem rodadas a jogar." : "Sem tabela de classificação.");
     const topo = e.tabela.filter((l) => l.posicao <= 3);
     if (topo.some((l) => l.empatada)) return vazio("Aguardando o desempate do coordenador.");
     return { completo: true, pendente: "", colocacoes: topo.map((l) => ({ posicao: l.posicao, equipeId: l.equipeId })) };

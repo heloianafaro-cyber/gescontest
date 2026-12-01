@@ -41,6 +41,7 @@ export default async function EditarTorneio({
     intervaloTemposMin: texto(t.intervaloTemposMin),
     duracaoJogoMin: texto(t.duracaoJogoMin),
     intervaloJogosMin: texto(t.intervaloJogosMin),
+    rodadasSuico: texto(t.rodadasSuico),
     chaves: texto(t.chaves),
     classificadosPorGrupo: texto(t.classificadosPorGrupo),
     melhoresPosicao: texto(t.melhoresPosicao),

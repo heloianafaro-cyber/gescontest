@@ -2,19 +2,27 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { quadroDeMedalhas } from "@/modules/publico/medalhas-db";
+import { CATEGORIAS, categoriaDoSlug } from "@/modules/torneios/categorias";
 
 export const instant = false;
 
 const ICONE = { OURO: "🥇", PRATA: "🥈", BRONZE: "🥉" } as const;
 
 // RN253-RN258: quadro de medalhas público, por delegação. Só nomes de delegações, nunca de pessoas.
-export default async function QuadroDeMedalhas({ params }: { params: Promise<{ eventoId: string }> }) {
+export default async function QuadroDeMedalhas({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ eventoId: string }>;
+  searchParams: Promise<{ categoria?: string }>;
+}) {
   const eventoId = Number((await params).eventoId);
+  const categoria = categoriaDoSlug((await searchParams).categoria);
   if (!Number.isInteger(eventoId)) notFound();
 
   const evento = await prisma.evento.findUnique({ where: { id: eventoId }, select: { nome: true } });
   if (!evento) notFound();
-  const quadro = await quadroDeMedalhas(eventoId);
+  const quadro = await quadroDeMedalhas(eventoId, categoria);
   if (!quadro) notFound();
 
   return (
@@ -27,6 +35,17 @@ export default async function QuadroDeMedalhas({ params }: { params: Promise<{ e
           <Link href={`/classificacao/${eventoId}`} className="underline">Classificação e chaves</Link>
           <Link href={`/podio/${eventoId}`} className="underline">Pódio</Link>
         </div>
+        {quadro.categorias.length > 1 && (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 text-sm">
+            <span className="font-medium">Categoria:</span>
+            <Link href={`/medalhas/${eventoId}`} className={!categoria ? "font-semibold underline" : "underline"}>Geral</Link>
+            {CATEGORIAS.filter((c) => quadro.categorias.includes(c.valor)).map((c) => (
+              <Link key={c.valor} href={`/medalhas/${eventoId}?categoria=${c.slug}`} className={categoria === c.valor ? "font-semibold underline" : "underline"}>
+                {c.rotulo}
+              </Link>
+            ))}
+          </div>
+        )}
         {quadro.torneiosTotal > 0 && (
           <p className="text-sm text-muted-foreground">
             {quadro.torneiosEncerrados} de {quadro.torneiosTotal} torneio(s) encerrado(s). As medalhas entram aqui sozinhas quando o pódio de cada torneio fica pronto.

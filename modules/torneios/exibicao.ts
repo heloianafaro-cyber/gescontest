@@ -3,12 +3,24 @@
 // Nas lutas (judô, jiu-jitsu, karatê, taekwondo) não há "jogos", há "combates".
 export function termos(formato: string | null | undefined) {
   const luta = formato === "LUTA";
+  const marca = formato === "MARCA"; // RN266: provas de marca não têm jogos, têm provas
+  const mente = formato === "MENTE"; // RN272: esportes da mente têm partidas
   return {
-    jogo: luta ? "combate" : "jogo",
-    jogos: luta ? "combates" : "jogos",
-    Jogo: luta ? "Combate" : "Jogo",
-    Jogos: luta ? "Combates" : "Jogos",
+    jogo: luta ? "combate" : marca ? "prova" : mente ? "partida" : "jogo",
+    jogos: luta ? "combates" : marca ? "provas" : mente ? "partidas" : "jogos",
+    Jogo: luta ? "Combate" : marca ? "Prova" : mente ? "Partida" : "Jogo",
+    Jogos: luta ? "Combates" : marca ? "Provas" : mente ? "Partidas" : "Jogos",
   };
+}
+
+// RN273: nos esportes da mente os pontos são guardados em meios-pontos (vitória 2, empate 1, derrota 0)
+// e aparecem como 1, ½, 0. Ex.: 5 → "2½".
+export function pontosTexto(pontos: number, formato: string | null | undefined): string {
+  if (formato !== "MENTE") return String(pontos);
+  const inteiro = Math.floor(pontos / 2);
+  const meio = pontos % 2 === 1;
+  if (!meio) return String(inteiro);
+  return inteiro === 0 ? "½" : `${inteiro}½`;
 }
 
 const FORMAS: Record<string, string> = {
@@ -55,6 +67,12 @@ export function resumoResultado(
   }
 
   if (p.placarA === null || p.placarB === null) return null;
+  if (formato === "MENTE") {
+    // Notação do xadrez: 1–0, ½–½, 0–1.
+    let t = p.placarA === p.placarB ? "½–½" : p.placarA > p.placarB ? "1–0" : "0–1";
+    if (p.placarA === p.placarB && p.vencedorId !== null) t += ` (desempate: ${p.vencedorId === p.equipeAId ? nomeA : nomeB})`;
+    return status === "WO" ? t + " · W.O." : t;
+  }
   let texto = `${p.placarA} x ${p.placarB}`;
   if (p.penaltisA !== null && p.penaltisB !== null) texto += ` (pên. ${p.penaltisA} x ${p.penaltisB})`;
   if (status === "WO") texto += " · W.O.";

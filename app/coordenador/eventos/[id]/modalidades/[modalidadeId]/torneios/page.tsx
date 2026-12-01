@@ -57,6 +57,7 @@ export default async function Torneios({
             <p className="text-sm">{rotuloSistema[t.sistemaDisputa] ?? t.sistemaDisputa}</p>
             <p className="text-xs text-muted-foreground">
               {t.sistemaDisputa === "RODIZIO" && (t.turnos === 2 ? "Turno e returno" : "Turno simples")}
+              {t.sistemaDisputa === "SUICO" && `${t.rodadasSuico ?? "?"} rodadas`}
               {t.sistemaDisputa === "MISTO" &&
                 `${t.chaves} grupos, ${t.classificadosPorGrupo} classificados por grupo${
                   t.melhoresPosicao && t.melhoresVagas ? ` + os ${t.melhoresVagas} melhores ${t.melhoresPosicao}º colocados` : ""
@@ -79,18 +80,44 @@ export default async function Torneios({
               >
                 Participantes ({t._count.participantes})
               </Link>
-              <Link
-                href={`/coordenador/eventos/${eventoId}/modalidades/${idModalidade}/torneios/${t.id}/sorteio`}
-                className="text-sm underline"
-              >
-                Sorteio{t.sorteioEm ? " ✓" : ""}
-              </Link>
-              <Link
-                href={`/coordenador/eventos/${eventoId}/modalidades/${idModalidade}/torneios/${t.id}/jogos`}
-                className="text-sm underline"
-              >
-                {tm.Jogos}
-              </Link>
+              {modalidade.formatoPlacar === "MARCA" ? (
+                <Link
+                  href={`/coordenador/eventos/${eventoId}/modalidades/${idModalidade}/torneios/${t.id}/marcas`}
+                  className="text-sm underline"
+                >
+                  {tm.Jogos} (baterias e marcas){t.sorteioEm ? " ✓" : ""}
+                </Link>
+              ) : t.sistemaDisputa === "SUICO" ? (
+                <>
+                <Link
+                  href={`/coordenador/eventos/${eventoId}/modalidades/${idModalidade}/torneios/${t.id}/suico`}
+                  className="text-sm underline"
+                >
+                  Rodadas (suíço){t.sorteioEm ? " ✓" : ""}
+                </Link>
+                <Link
+                  href={`/coordenador/eventos/${eventoId}/modalidades/${idModalidade}/torneios/${t.id}/classificacao`}
+                  className="text-sm underline"
+                >
+                  Classificação
+                </Link>
+                </>
+              ) : (
+                <>
+                <Link
+                  href={`/coordenador/eventos/${eventoId}/modalidades/${idModalidade}/torneios/${t.id}/sorteio`}
+                  className="text-sm underline"
+                >
+                  Sorteio{t.sorteioEm ? " ✓" : ""}
+                </Link>
+                <Link
+                  href={`/coordenador/eventos/${eventoId}/modalidades/${idModalidade}/torneios/${t.id}/jogos`}
+                  className="text-sm underline"
+                >
+                  {tm.Jogos}
+                </Link>
+                </>
+              )}
               <Link
                 href={`/coordenador/eventos/${eventoId}/modalidades/${idModalidade}/torneios/${t.id}/editar`}
                 className="text-sm underline"
@@ -100,7 +127,7 @@ export default async function Torneios({
               <form action={excluirTorneio.bind(null, eventoId, idModalidade)}>
                 <input type="hidden" name="torneioId" value={t.id} />
                 <BotaoConfirmar
-                  mensagem={`Excluir o torneio "${t.nome}"? Os ${tm.jogos} dele também serão apagados. Não dá para desfazer.`}
+                  mensagem={`Excluir o torneio "${t.nome}"? ${modalidade.formatoPlacar === "MARCA" ? "As marcas e as baterias" : `Os ${tm.jogos}`} dele também serão apagados. Não dá para desfazer.`}
                 >
                   Excluir
                 </BotaoConfirmar>

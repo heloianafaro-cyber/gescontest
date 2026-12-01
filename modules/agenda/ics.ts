@@ -8,6 +8,7 @@ export type JogoIcs = {
   local: string | null;
   descricao: string;
   cancelado: boolean;
+  uid?: string; // provas de marca usam "prova-{id}@gescontest" para não colidir com jogos
 };
 
 // Texto de um campo: barra, ponto e vírgula, vírgula e quebra de linha precisam de escape (RFC 5545).
@@ -56,7 +57,7 @@ export function gerarIcs(p: { nome: string; jogos: JogoIcs[]; agora: Date }): st
   for (const j of p.jogos) {
     linhas.push(
       "BEGIN:VEVENT",
-      `UID:jogo-${j.id}@gescontest`,
+      `UID:${j.uid ?? `jogo-${j.id}@gescontest`}`,
       `DTSTAMP:${dataIcs(p.agora)}`,
       `DTSTART:${dataIcs(j.inicio)}`,
       `DTEND:${dataIcs(j.fim)}`,

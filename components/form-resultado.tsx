@@ -13,7 +13,7 @@ type Props = {
   acao: (estado: EstadoForm, formData: FormData) => Promise<EstadoForm>;
   equipeA: string;
   equipeB: string;
-  formato: string | null; // CORRIDO | SETS | LUTA
+  formato: string | null; // CORRIDO | SETS | LUTA | MENTE
   mataMata: boolean;
   setsParaVencer: number | null;
   desempate: string | null;
@@ -32,9 +32,44 @@ export function FormResultado(p: Props) {
   const fechado = p.status === "ENCERRADA" || p.status === "WO";
   const [forma, setForma] = useState(v("forma"));
   const podeLimpar = fechado || p.status === "EM_ANDAMENTO" || p.status === "ANULADA";
+  // Esportes da mente: o resultado já gravado vira a opção marcada (1x0, 0x0 ou 0x1).
+  const pa = v("placarA");
+  const pb = v("placarB");
+  const mente = !pa && !pb && !fechado ? "" : Number(pa) > Number(pb) ? "A" : Number(pb) > Number(pa) ? "B" : fechado ? "EMPATE" : "";
 
   return (
     <form action={enviar} className="max-w-lg space-y-5">
+      {p.formato === "MENTE" && (
+        <div className="space-y-3">
+          <p className="text-sm font-medium">Resultado da partida</p>
+          <div className="space-y-2 text-sm">
+            <label className="flex items-center gap-2">
+              <input type="radio" name="resultadoMente" value="A" defaultChecked={mente === "A"} />
+              Vitória de {p.equipeA} <span className="text-muted-foreground">(1 – 0)</span>
+            </label>
+            <label className="flex items-center gap-2">
+              <input type="radio" name="resultadoMente" value="EMPATE" defaultChecked={mente === "EMPATE"} />
+              Empate <span className="text-muted-foreground">(½ – ½)</span>
+            </label>
+            <label className="flex items-center gap-2">
+              <input type="radio" name="resultadoMente" value="B" defaultChecked={mente === "B"} />
+              Vitória de {p.equipeB} <span className="text-muted-foreground">(0 – 1)</span>
+            </label>
+          </div>
+          {p.mataMata && (
+            <div className="space-y-1 rounded-lg border p-3">
+              <Label htmlFor="vencedorDesempate">Se terminar empatado: vencedor do desempate</Label>
+              <select id="vencedorDesempate" name="vencedorDesempate" className={estiloSelect} defaultValue={v("vencedorDesempate")}>
+                <option value="">—</option>
+                <option value="A">{p.equipeA}</option>
+                <option value="B">{p.equipeB}</option>
+              </select>
+              <p className="text-xs text-muted-foreground">No mata-mata não há empate: informe quem venceu a partida de desempate.</p>
+            </div>
+          )}
+        </div>
+      )}
+
       {p.formato === "CORRIDO" && (
         <div className="space-y-3">
           <div className="flex items-end gap-3">

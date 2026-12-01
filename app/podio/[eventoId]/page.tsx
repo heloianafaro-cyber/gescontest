@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { CATEGORIAS, categoriaDoFormato, type Categoria } from "@/modules/torneios/categorias";
 import { PodioTorneio } from "@/components/podio-torneio";
 import { podioDoTorneio } from "@/modules/publico/podio-db";
 
@@ -19,8 +20,10 @@ export default async function PodiosDoEvento({ params }: { params: Promise<{ eve
         select: {
           id: true,
           nome: true,
+          formatoPlacar: true,
+          tipoJogo: true,
           mae: { select: { nome: true } },
-          torneios: { orderBy: { nome: "asc" }, where: { disputas: { some: { partida: { isNot: null } } } }, select: { id: true, nome: true } },
+          torneios: { orderBy: { nome: "asc" }, where: { OR: [{ disputas: { some: { partida: { isNot: null } } } }, { modalidade: { formatoPlacar: "MARCA" } }] }, select: { id: true, nome: true } },
         },
       },
     },
@@ -33,7 +36,7 @@ export default async function PodiosDoEvento({ params }: { params: Promise<{ eve
 
   let encerrados = 0;
   let total = 0;
-  const blocos: { modalidade: string; torneios: { id: number; nome: string; podio: NonNullable<Awaited<ReturnType<typeof podioDoTorneio>>> }[] }[] = [];
+  const blocos: { modalidade: string; categoria: Categoria; torneios: { id: number; nome: string; podio: NonNullable<Awaited<ReturnType<typeof podioDoTorneio>>> }[] }[] = [];
   for (const m of modalidades) {
     const lista = [];
     for (const t of m.torneios) {
@@ -44,7 +47,7 @@ export default async function PodiosDoEvento({ params }: { params: Promise<{ eve
         lista.push({ id: t.id, nome: t.nome, podio });
       }
     }
-    if (lista.length > 0) blocos.push({ modalidade: m.rotulo, torneios: lista });
+    if (lista.length > 0) blocos.push({ modalidade: m.rotulo, categoria: categoriaDoFormato(m.formatoPlacar, m.tipoJogo), torneios: lista });
   }
 
   return (
@@ -65,19 +68,28 @@ export default async function PodiosDoEvento({ params }: { params: Promise<{ eve
 
       {blocos.length === 0 && <p className="text-sm">Nenhum torneio foi encerrado ainda.</p>}
 
-      {blocos.map((b) => (
-        <section key={b.modalidade} className="space-y-3">
-          <h2 className="border-b font-semibold">{b.modalidade}</h2>
-          {b.torneios.map((t) => (
-            <div key={t.id} className="space-y-1">
-              <h3 className="text-sm font-medium">
-                <Link href={`/classificacao/${eventoId}/${t.id}`} className="underline">{t.nome}</Link>
-              </h3>
-              <PodioTorneio podio={t.podio} />
-            </div>
-          ))}
-        </section>
-      ))}
+      {CATEGORIAS.map((c) => {
+        const doGrupo = blocos.filter((b) => b.categoria === c.valor);
+        if (doGrupo.length === 0) return null;
+        return (
+          <div key={c.valor} className="space-y-4">
+            {blocos.some((b) => b.categoria !== c.valor) && <h2 className="text-lg font-semibold">{c.rotulo}</h2>}
+            {doGrupo.map((b) => (
+              <section key={b.modalidade} className="space-y-3">
+                <h3 className="border-b font-semibold">{b.modalidade}</h3>
+                {b.torneios.map((t) => (
+                  <div key={t.id} className="space-y-1">
+                    <h4 className="text-sm font-medium">
+                      <Link href={`/classificacao/${eventoId}/${t.id}`} className="underline">{t.nome}</Link>
+                    </h4>
+                    <PodioTorneio podio={t.podio} />
+                  </div>
+                ))}
+              </section>
+            ))}
+          </div>
+        );
+      })}
     </main>
   );
 }

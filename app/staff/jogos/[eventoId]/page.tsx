@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { exigirPerfil } from "@/modules/usuarios/sessao";
 import { resumoResultado, termos } from "@/modules/torneios/exibicao";
+import { categoriaDoFormato, categoriaDoSlug, dadosDaCategoria } from "@/modules/torneios/categorias";
 
 export const instant = false;
 
@@ -15,18 +16,25 @@ const rotulo: Record<string, string> = {
   ANULADA: "Anulada",
 };
 
-export default async function JogosDoEvento({ params }: { params: Promise<{ eventoId: string }> }) {
+export default async function JogosDoEvento({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ eventoId: string }>;
+  searchParams: Promise<{ categoria?: string }>;
+}) {
   await exigirPerfil("STAFF");
   const eventoId = Number((await params).eventoId);
+  const categoria = categoriaDoSlug((await searchParams).categoria);
 
   const evento = await prisma.evento.findUnique({ where: { id: eventoId }, select: { id: true, nome: true } });
   if (!evento) notFound();
 
-  const torneios = await prisma.torneio.findMany({
+  const todosTorneios = await prisma.torneio.findMany({
     where: { modalidade: { eventoId }, disputas: { some: {} } },
     orderBy: [{ modalidade: { nome: "asc" } }, { nome: "asc" }],
     include: {
-      modalidade: { select: { nome: true, formatoPlacar: true } },
+      modalidade: { select: { nome: true, formatoPlacar: true, tipoJogo: true } },
       disputas: {
         orderBy: [{ numero: "asc" }, { id: "asc" }],
         include: {
@@ -38,11 +46,15 @@ export default async function JogosDoEvento({ params }: { params: Promise<{ even
     },
   });
 
+  // RN271/RN280: categorias separadas. Sem filtro, mostra todas.
+  const torneios = todosTorneios.filter((t) => (categoria ? categoriaDoFormato(t.modalidade.formatoPlacar, t.modalidade.tipoJogo) === categoria : true));
+  const titulo = categoria ? dadosDaCategoria(categoria).rotulo : "Jogos, combates e partidas";
+
   const nome = (e: { nome: string } | null | undefined) => e?.nome ?? "a definir";
 
   return (
     <main className="space-y-6 p-8">
-      <h1 className="text-xl font-semibold">Jogos e combates · {evento.nome}</h1>
+      <h1 className="text-xl font-semibold">{titulo} · {evento.nome}</h1>
       <Link href="/staff/jogos" className="text-sm underline">Voltar</Link>
 
       {torneios.map((t) => (

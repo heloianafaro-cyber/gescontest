@@ -3,7 +3,11 @@ import { jogosDoEvento } from "@/modules/publico/consultas";
 import { chaveDia, horaBahia, textoResultado } from "@/modules/publico/formato";
 import { podioDoTorneio } from "@/modules/publico/podio-db";
 import { tabelasDoTorneio } from "@/modules/torneios/classificacao-db";
-import { nomeDoBoletim, resumoDeJogos, type ConteudoBoletim, type PodioBol, type ResultadosBol, type TabelaBol } from "./conteudo";
+import { marcasDoTorneio } from "@/modules/publico/marcas-db";
+import { provasAgendadas } from "@/modules/publico/provas-db";
+import { pontosTexto } from "@/modules/torneios/exibicao";
+import type { Categoria } from "@/modules/torneios/categorias";
+import { nomeDoBoletim, resumoDeJogos, type ConteudoBoletim, type PodioBol, type ProvaBol, type ResultadosBol, type TabelaBol } from "./conteudo";
 
 // Monta o boletim de um dia (ou o final, com dia = null). Só nomes de equipes (RN215).
 export async function montarConteudo(eventoId: number, eventoNome: string, dia: string | null): Promise<ConteudoBoletim> {
@@ -14,7 +18,7 @@ export async function montarConteudo(eventoId: number, eventoNome: string, dia: 
   const porTorneio = new Map<number, ResultadosBol & { id: number }>();
   for (const j of jogos) {
     if (j.resultado.status !== "ENCERRADA" && j.resultado.status !== "WO") continue;
-    const r = porTorneio.get(j.torneioId) ?? { id: j.torneioId, modalidade: j.modalidade, torneio: j.torneio, jogos: [] };
+    const r = porTorneio.get(j.torneioId) ?? { id: j.torneioId, modalidade: j.modalidade, torneio: j.torneio, categoria: j.categoria, jogos: [] };
     const t = textoResultado(j.resultado);
     r.jogos.push({
       hora: j.dataHora ? horaBahia(j.dataHora) : "",
@@ -32,8 +36,8 @@ export async function montarConteudo(eventoId: number, eventoNome: string, dia: 
     .map(({ id: _id, ...r }) => r);
 
   // Classificação e pódio dos torneios que tiveram jogos no dia (todos, no final).
-  const torneiosEnvolvidos = new Map<number, { modalidade: string; torneio: string }>();
-  for (const j of jogos) torneiosEnvolvidos.set(j.torneioId, { modalidade: j.modalidade, torneio: j.torneio });
+  const torneiosEnvolvidos = new Map<number, { modalidade: string; torneio: string; categoria: Categoria }>();
+  for (const j of jogos) torneiosEnvolvidos.set(j.torneioId, { modalidade: j.modalidade, torneio: j.torneio, categoria: j.categoria });
 
   const tabelas: TabelaBol[] = [];
   const podios: PodioBol[] = [];
@@ -50,7 +54,7 @@ export async function montarConteudo(eventoId: number, eventoNome: string, dia: 
           linhas: tab.linhas.map((l) => ({
             pos: l.posicao,
             equipe: dados.nomes.get(l.equipeId) ?? "—",
-            p: l.pontos,
+            p: nomes.categoria === "MENTE" ? pontosTexto(l.pontos, "MENTE") : l.pontos,
             j: l.jogos,
             v: l.vitorias,
             e: l.empates,
@@ -71,13 +75,50 @@ export async function montarConteudo(eventoId: number, eventoNome: string, dia: 
     }
   }
 
+  // RN288: provas de marca. No boletim do dia entram as provas com janela naquele dia; no final, todas as que têm marcas.
+  const agendadas = await provasAgendadas({ eventoId });
+  const janela = new Map(agendadas.map((p) => [p.torneioId, p]));
+  const torneiosMarca = await prisma.torneio.findMany({
+    where: { modalidade: { eventoId, formatoPlacar: "MARCA" } },
+    select: { id: true, nome: true, modalidade: { select: { nome: true, mae: { select: { nome: true } } } } },
+  });
+  const provas: ProvaBol[] = [];
+  const ordenadasProvas = torneiosMarca
+    .map((t) => ({ id: t.id, torneio: t.nome, modalidade: t.modalidade.mae ? `${t.modalidade.mae.nome} — ${t.modalidade.nome}` : t.modalidade.nome }))
+    .sort((a, b) => a.modalidade.localeCompare(b.modalidade, "pt-BR") || a.torneio.localeCompare(b.torneio, "pt-BR"));
+  for (const t of ordenadasProvas) {
+    const jan = janela.get(t.id);
+    if (dia && (!jan || chaveDia(jan.inicio) !== dia)) continue;
+    const m = await marcasDoTorneio(t.id);
+    if (!m || m.linhas.length === 0) continue;
+    provas.push({
+      modalidade: t.modalidade,
+      torneio: t.torneio,
+      horario: jan ? `${horaBahia(jan.inicio)}–${horaBahia(jan.fim)}` : null,
+      local: jan?.local ?? null,
+      linhas: m.linhas.map((l) => ({ posicao: l.posicao, nome: l.nome, delegacao: l.delegacao, marca: l.marca })),
+      semMarca: m.semMarca.map((x) => x.nome),
+      pendentes: m.pendentes,
+    });
+    const podio = await podioDoTorneio(t.id);
+    if (podio?.completo) {
+      podios.push({
+        modalidade: t.modalidade,
+        torneio: t.torneio,
+        categoria: "PROVAS",
+        colocacoes: podio.colocacoes.map((c) => ({ posicao: c.posicao, equipe: podio.nomes.get(c.equipeId) ?? "—" })),
+      });
+    }
+  }
+
   return {
     titulo: nomeDoBoletim(eventoNome, dia),
     dia,
     geradoEm: new Date().toISOString(),
-    resumo: resumoDeJogos(jogos.map((j) => ({ status: j.resultado.status }))),
+    resumo: { ...resumoDeJogos(jogos.map((j) => ({ status: j.resultado.status }))), provas: provas.length },
     resultados,
     tabelas,
     podios,
+    provas,
   };
 }

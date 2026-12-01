@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { categoriaDoFormato, type Categoria } from "@/modules/torneios/categorias";
 import { chaveDia, escolherEventoAtual, type JogoResultado } from "./formato";
 
 export type JogoPublico = {
@@ -13,6 +14,7 @@ export type JogoPublico = {
   equipeA: string;
   equipeB: string;
   resultado: JogoResultado;
+  categoria: Categoria; // RN280
 };
 
 // Só nomes de equipes (RN215). Provas de marca (sem partida) ainda não entram.
@@ -28,7 +30,7 @@ const selecao = {
     select: {
       nome: true,
       modalidadeId: true,
-      modalidade: { select: { nome: true, formatoPlacar: true, mae: { select: { nome: true } } } },
+      modalidade: { select: { nome: true, formatoPlacar: true, tipoJogo: true, mae: { select: { nome: true } } } },
     },
   },
   partida: {
@@ -70,6 +72,7 @@ function paraJogo(d: Linha): JogoPublico {
     torneio: d.torneio.nome,
     torneioId: d.torneioId,
     fase: d.fase,
+    categoria: categoriaDoFormato(mod.formatoPlacar, mod.tipoJogo),
     equipeA: p?.equipeA?.nome ?? "A definir",
     equipeB: p?.equipeB?.nome ?? "A definir",
     resultado: {

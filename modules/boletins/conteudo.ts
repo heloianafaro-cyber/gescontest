@@ -1,4 +1,6 @@
-// RN219-RN222: conteúdo do boletim (congelado quando é gerado) e regras do dia. Lógica pura (sem banco).
+// RN219-RN222 e RN288-RN290: conteúdo do boletim (congelado quando é gerado) e regras do dia. Lógica pura (sem banco).
+
+import type { Categoria } from "@/modules/torneios/categorias";
 
 export type JogoBol = {
   hora: string;
@@ -9,22 +11,34 @@ export type JogoBol = {
   principal: string;
   detalhe: string;
 };
-export type ResultadosBol = { modalidade: string; torneio: string; jogos: JogoBol[] };
+export type ResultadosBol = { modalidade: string; torneio: string; categoria?: Categoria; jogos: JogoBol[] };
 export type TabelaBol = {
   modalidade: string;
   torneio: string;
   grupo: string | null;
-  linhas: { pos: number; equipe: string; p: number; j: number; v: number; e: number; d: number; pro: number; contra: number; saldo: number }[];
+  categoria?: Categoria;
+  linhas: { pos: number; equipe: string; p: number | string; j: number; v: number; e: number; d: number; pro: number; contra: number; saldo: number }[];
 };
-export type PodioBol = { modalidade: string; torneio: string; colocacoes: { posicao: number; equipe: string }[] };
+export type PodioBol = { modalidade: string; torneio: string; categoria?: Categoria; colocacoes: { posicao: number; equipe: string }[] };
+// RN288: prova de marca no boletim, com o horário da janela do torneio (quando houver) e as marcas lançadas.
+export type ProvaBol = {
+  modalidade: string;
+  torneio: string;
+  horario: string | null; // "08:00–09:00"
+  local: string | null;
+  linhas: { posicao: number; nome: string; delegacao: string; marca: string }[];
+  semMarca: string[];
+  pendentes: number;
+};
 export type ConteudoBoletim = {
   titulo: string;
   dia: string | null; // "2026-11-21" no boletim diário; vazio no final
   geradoEm: string; // ISO
-  resumo: { realizados: number; wo: number; semResultado: number; anulados: number };
+  resumo: { realizados: number; wo: number; semResultado: number; anulados: number; provas?: number };
   resultados: ResultadosBol[];
   tabelas: TabelaBol[];
   podios: PodioBol[];
+  provas: ProvaBol[];
 };
 
 const terminado = (s: string) => s === "ENCERRADA" || s === "WO";
@@ -68,6 +82,7 @@ export function lerConteudo(x: unknown): ConteudoBoletim | null {
     resultados: c.resultados,
     tabelas: c.tabelas,
     podios: c.podios,
+    provas: Array.isArray(c.provas) ? c.provas : [], // boletins antigos não têm provas
   };
 }
 

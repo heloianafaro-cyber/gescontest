@@ -32,7 +32,7 @@ export function escolherEventoAtual(eventos: EventoDatas[], hoje: string): numbe
 
 export type JogoResultado = {
   status: "AGENDADA" | "EM_ANDAMENTO" | "ENCERRADA" | "WO" | "CANCELADA" | "ANULADA";
-  formato: "CORRIDO" | "SETS" | "MARCA" | "LUTA" | null;
+  formato: "CORRIDO" | "SETS" | "MARCA" | "LUTA" | "MENTE" | null;
   placarA: number | null;
   placarB: number | null;
   sets: { a: number; b: number }[];
@@ -64,6 +64,11 @@ export function textoResultado(j: JogoResultado): { principal: string; detalhe: 
   if (j.formato === "LUTA") {
     const forma = j.formaVitoria ? (FORMAS[j.formaVitoria] ?? j.formaVitoria) : "";
     return { principal: j.vencedorNome ? `Vitória de ${j.vencedorNome}` : "Encerrado", detalhe: forma };
+  }
+  if (j.formato === "MENTE") {
+    const empate = j.placarA === j.placarB;
+    const p = empate ? "½ – ½" : (j.placarA ?? 0) > (j.placarB ?? 0) ? "1 – 0" : "0 – 1";
+    return { principal: p, detalhe: empate && j.vencedorNome ? `desempate: ${j.vencedorNome}` : "" };
   }
   const a = j.placarA ?? 0;
   const b = j.placarB ?? 0;

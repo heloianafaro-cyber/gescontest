@@ -1,19 +1,23 @@
 import { prisma } from "@/lib/prisma";
 import { podioDoTorneio } from "./podio-db";
 import { montarQuadro, type EntradaMedalha, type LinhaQuadro } from "./medalhas";
+import { categoriaDoFormato, type Categoria } from "@/modules/torneios/categorias";
 
-export type QuadroDoEvento = { linhas: LinhaQuadro[]; torneiosEncerrados: number; torneiosTotal: number };
+export type QuadroDoEvento = { linhas: LinhaQuadro[]; torneiosEncerrados: number; torneiosTotal: number; categorias: Categoria[] };
 
 // RN253: o quadro é calculado na hora, a partir dos pódios completos. Não guarda nada no banco.
-export async function quadroDeMedalhas(eventoId: number): Promise<QuadroDoEvento | null> {
+// RN271: com categoria, o quadro conta só as medalhas dela (jogos, combates ou provas).
+export async function quadroDeMedalhas(eventoId: number, categoria: Categoria | null = null): Promise<QuadroDoEvento | null> {
   const evento = await prisma.evento.findUnique({
     where: { id: eventoId },
     select: {
       modalidades: {
         select: {
           nome: true,
+          formatoPlacar: true,
+          tipoJogo: true,
           mae: { select: { nome: true } },
-          torneios: { where: { disputas: { some: { partida: { isNot: null } } } }, select: { id: true, nome: true } },
+          torneios: { where: { OR: [{ disputas: { some: { partida: { isNot: null } } } }, { modalidade: { formatoPlacar: "MARCA" } }] }, select: { id: true, nome: true } },
         },
       },
     },
@@ -26,7 +30,9 @@ export async function quadroDeMedalhas(eventoId: number): Promise<QuadroDoEvento
   let torneiosTotal = 0;
   let torneiosEncerrados = 0;
 
+  const categorias = [...new Set(evento.modalidades.map((m) => categoriaDoFormato(m.formatoPlacar, m.tipoJogo)))];
   for (const m of evento.modalidades) {
+    if (categoria && categoriaDoFormato(m.formatoPlacar, m.tipoJogo) !== categoria) continue;
     const rotulo = m.mae ? `${m.mae.nome} — ${m.nome}` : m.nome;
     for (const t of m.torneios) {
       torneiosTotal++;
@@ -57,5 +63,5 @@ export async function quadroDeMedalhas(eventoId: number): Promise<QuadroDoEvento
       }),
     });
   }
-  return { linhas: montarQuadro(entradas, nomes), torneiosEncerrados, torneiosTotal };
+  return { linhas: montarQuadro(entradas, nomes), torneiosEncerrados, torneiosTotal, categorias };
 }

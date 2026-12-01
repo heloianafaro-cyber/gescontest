@@ -21,6 +21,7 @@ type Props = {
     criteriosDesempate?: string[];
     prorrogacaoMin?: number | null;
     formatoPlacar: string | null;
+    tipoJogo?: string | null;
     marcaMenorMelhor: boolean | null;
     maeId?: number | null;
     catPeso?: boolean;
@@ -149,10 +150,24 @@ export function FormModalidade({ acao, rotuloBotao, modalidade, maes = [] }: Pro
           <option value="SETS">Por sets (vôlei, tênis de mesa, badminton...)</option>
           <option value="MARCA">Por marca (tempo, distância ou peso)</option>
           <option value="LUTA">Luta (judô, karatê, taekwondo...)</option>
+          <option value="MENTE">Esportes da mente (xadrez, damas, dominó...)</option>
         </select>
       </div>
 
-      {(formato === "CORRIDO" || formato === "SETS") && (
+      {(formato === "" || formato === "CORRIDO" || formato === "SETS") && (
+        <div className="space-y-1">
+          <Label htmlFor="tipoJogo">Tipo de esporte</Label>
+          <select id="tipoJogo" name="tipoJogo" className={estiloSelect} defaultValue={valor("tipoJogo", modalidade?.tipoJogo ?? "")}>
+            <option value="">Automático (por sets → rede; demais → invasão)</option>
+            <option value="INVASAO">Invasão (futsal, basquete, handebol, queimada...)</option>
+            <option value="REDE">Rede e parede (vôlei, tênis de mesa, badminton...)</option>
+            <option value="ALVO">Alvo (bocha, tiro com arco, boliche...)</option>
+          </select>
+          <p className="text-xs text-muted-foreground">Define em qual categoria a modalidade aparece nos jogos, medalhas e classificação.</p>
+        </div>
+      )}
+
+      {(formato === "CORRIDO" || formato === "SETS" || formato === "MENTE") && (
         <div className="space-y-2 rounded-lg border p-3">
           <p className="text-sm font-medium">Critérios de desempate (rodízio e grupos)</p>
           <p className="text-xs text-muted-foreground">

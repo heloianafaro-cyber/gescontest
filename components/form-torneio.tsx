@@ -72,11 +72,13 @@ export function FormTorneio({ acao, rotuloBotao, formato, config = configPadrao,
   }
 
   const comPlacar = formato === "CORRIDO" || formato === "SETS";
+  const mente = formato === "MENTE";
   const rodizio = sistema === "RODIZIO";
+  const suico = sistema === "SUICO";
   const eliminatorio = sistema === "ELIMINATORIO";
   const misto = sistema === "MISTO";
   const mataMata = eliminatorio || misto;
-  const pontua = comPlacar && (rodizio || misto);
+  const pontua = (comPlacar || mente) && (rodizio || misto);
   const mostraTerceiro = mataMata && !(eliminatorio && variante === "REPESCAGEM");
   const nenhumCriterio = !config.catPeso && !config.catIdade && !config.catFaixa;
 
@@ -121,6 +123,17 @@ export function FormTorneio({ acao, rotuloBotao, formato, config = configPadrao,
           ))}
         </select>
       </div>
+
+      {suico && (
+        <div className="space-y-1">
+          <Label htmlFor="rodadasSuico">Número de rodadas</Label>
+          <Input id="rodadasSuico" name="rodadasSuico" type="number" min={1} max={30} defaultValue={valor("rodadasSuico", "")} />
+          <p className="text-xs text-muted-foreground">
+            Ninguém é eliminado: a cada rodada se enfrentam participantes com pontuação parecida, sem repetir adversário.
+            Regra prática: 5 rodadas para até 32 jogadores, 7 para até 128. O máximo é o número de participantes menos 1.
+          </p>
+        </div>
+      )}
 
       {rodizio && (
         <div className="space-y-1">
@@ -228,7 +241,14 @@ export function FormTorneio({ acao, rotuloBotao, formato, config = configPadrao,
         </div>
       )}
 
-      {pontua && (
+      {pontua && mente && (
+        <div className="space-y-1">
+          <p className="text-sm font-medium">Pontos na tabela</p>
+          <p className="text-xs text-muted-foreground">Vitória vale 1 ponto, empate ½ e derrota 0 (padrão dos esportes da mente).</p>
+        </div>
+      )}
+
+      {pontua && !mente && (
         <div className="space-y-2">
           <p className="text-sm font-medium">Pontos na tabela</p>
           <div className="flex gap-3">
@@ -366,10 +386,10 @@ export function FormTorneio({ acao, rotuloBotao, formato, config = configPadrao,
         </div>
       )}
 
-      {(comPlacar || formato === "LUTA") && (
+      {(comPlacar || formato === "LUTA" || mente) && (
         <div className="space-y-2">
           <p className="text-sm font-medium">
-            {formato === "LUTA" ? "Tempo das lutas" : "Duração dos jogos"}
+            {formato === "LUTA" ? "Tempo das lutas" : mente ? "Duração das partidas (ritmo de jogo)" : "Duração dos jogos"}
           </p>
           {formato === "CORRIDO" ? (
             <>

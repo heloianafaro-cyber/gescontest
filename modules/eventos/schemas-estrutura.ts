@@ -27,7 +27,12 @@ export const modalidadeSchema = z
     // Vazio = modalidade sem placar (por colocação, sem marca).
     formatoPlacar: z.preprocess(
       (v) => (v === "" ? undefined : v),
-      z.enum(["CORRIDO", "SETS", "MARCA", "LUTA"]).optional()
+      z.enum(["CORRIDO", "SETS", "MARCA", "LUTA", "MENTE"]).optional()
+    ),
+    // RN280: tipo de esporte dos jogos com placar. Vazio = automático.
+    tipoJogo: z.preprocess(
+      (v) => (v === "" ? undefined : v),
+      z.enum(["INVASAO", "REDE", "ALVO"]).optional()
     ),
     // Só vale para o formato MARCA: "menor" = tempo; "maior" = distância ou peso.
     sentidoMarca: z.preprocess(
@@ -116,6 +121,12 @@ export const SISTEMAS_POR_FORMATO: Record<string, { valor: string; rotulo: strin
     { valor: "ELIMINATORIO", rotulo: "Sistema Eliminatório (mata-mata / chave olímpica)" },
     { valor: "RODIZIO", rotulo: "Sistema de Rodízio (todos contra todos)" },
   ],
+  // RN274: esportes da mente (RN276: suíço).
+  MENTE: [
+    { valor: "SUICO", rotulo: "Sistema Suíço (rodadas por pontuação, sem eliminar)" },
+    { valor: "RODIZIO", rotulo: "Sistema de Rodízio (todos contra todos)" },
+    { valor: "ELIMINATORIO", rotulo: "Sistema Eliminatório (mata-mata / chave olímpica)" },
+  ],
   SEM_JOGOS: [{ valor: "CLASSIFICACAO", rotulo: "Classificação por marca ou colocação" }],
 };
 
@@ -162,6 +173,7 @@ export const torneioSchema = z.object({
   sistemaDisputa: z.string().min(1, "Escolha o sistema de disputa"),
   absoluto: z.preprocess((v) => v === "on" || v === "true", z.boolean()),
   turnos: inteiroOpcional("Turnos"),
+  rodadasSuico: inteiroOpcional("Rodadas do suíço"),
   variante: textoOpcional,
   terceiroLugar: textoOpcional,
   jogosPorSerie: inteiroOpcional("Jogos por confronto"),

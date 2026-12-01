@@ -44,10 +44,18 @@ enum TipoModalidade {
 }
 
 enum FormatoPlacar {
-  CORRIDO
-  SETS
-  MARCA // tempo, distância ou peso (atletismo, natação, halterofilismo)
-  LUTA  // judô, karatê, jiu-jitsu, taekwondo
+
+  CORRIDO // futsal, handebol, basquete
+  SETS    // vôlei, têns de mesa
+  MARCA   // tempo, distância ou peso (atletismo, natação, halterofilismo)
+  LUTA    // judô, karatê, jiu-jitsu, taekwondo
+  MENTE   // xadrez, damas, dominó: partida com vitória, empate ou derrota
+}
+
+enum TipoJogo {
+  INVASAO // futsal, futebol, basquete, handebol, queimada...
+  REDE    // vôlei, tênis de mesa, badminton, tênis... (rede e parede)
+  ALVO    // bocha, tiro com arco, boliche...
 }
 
 enum FormaVitoria {
@@ -309,6 +317,7 @@ model Modalidade {
   minEquipes    Int            @default(2) @map("min_equipes") // RN167/RN168: abaixo disso o torneio só gera aviso
   tipo          TipoModalidade
   formatoPlacar FormatoPlacar? @map("formato_placar") // só modalidades com placar
+  tipoJogo  TipoJogo?
   // RN182: só placar corrido, facultativo. PENALTIS ou PRORROGACAO_PENALTIS; vazio = o vencedor é informado à mão.
   desempateMataMata String?    @map("desempate_mata_mata")
   criteriosDesempate String[]  @map("criterios_desempate") // RN185: ordem dos critérios de classificação; vazio = padrão
@@ -354,44 +363,49 @@ model ModalidadeMae {
 }
 
 model Torneio {
-  id                  Int    @id @default(autoincrement())
-  nome                String // NOVO: aparece na tela C3 ("Nome do torneio")
-  modalidadeId        Int    @map("modalidade_id")
-  modalidade          Modalidade @relation(fields: [modalidadeId], references: [id], onDelete: Cascade)
-  sistemaDisputa      String @map("sistema_disputa") // ex.: grupos, mata-mata, pontos corridos
-  chaves              Int?
-  pontosVit           Int    @default(3) @map("pontos_vit")
-  pontosEmp           Int    @default(1) @map("pontos_emp")
-  pontosDer           Int    @default(0) @map("pontos_der")
-  setsParaVencer      Int?   @map("sets_para_vencer") // só modalidades por sets
-  pontosPorSet        Int?   @map("pontos_por_set")
-  pontosSetDecisivo   Int?   @map("pontos_set_decisivo")
-  diferencaMinima     Int?   @map("diferenca_minima")
-  woPlacarVencedor    Int?   @map("wo_placar_vencedor")
-  woPlacarPerdedor    Int?   @map("wo_placar_perdedor")
-  woPontosSetVencedor Int?   @map("wo_pontos_set_vencedor")
-  pesoMin             Decimal? @map("peso_min") @db.Decimal(5, 2) // só lutas: faixa de peso da categoria (kg)
-  pesoMax             Decimal? @map("peso_max") @db.Decimal(5, 2)
+  id                    Int    @id @default(autoincrement())
+  nome                  String // NOVO: aparece na tela C3 ("Nome do torneio")
+  modalidadeId          Int    @map("modalidade_id")
+  modalidade            Modalidade @relation(fields: [modalidadeId], references: [id], onDelete: Cascade)
+  sistemaDisputa        String @map("sistema_disputa") // ex.: grupos, mata-mata, pontos corridos
+  chaves                Int?
+  pontosVit             Int    @default(3) @map("pontos_vit")
+  pontosEmp             Int    @default(1) @map("pontos_emp")
+  pontosDer             Int    @default(0) @map("pontos_der")
+  setsParaVencer        Int?   @map("sets_para_vencer") // só modalidades por sets
+  pontosPorSet          Int?   @map("pontos_por_set")
+  pontosSetDecisivo     Int?   @map("pontos_set_decisivo")
+  diferencaMinima       Int?   @map("diferenca_minima")
+  woPlacarVencedor      Int?   @map("wo_placar_vencedor")
+  woPlacarPerdedor      Int?   @map("wo_placar_perdedor")
+  woPontosSetVencedor   Int?   @map("wo_pontos_set_vencedor")
+  pesoMin               Decimal? @map("peso_min") @db.Decimal(5, 2) // só lutas: faixa de peso da categoria (kg)
+  pesoMax               Decimal? @map("peso_max") @db.Decimal(5, 2)
   // RN157: demais critérios da categoria (só valem se a modalidade os usa)
-  naipe               Naipe?                       // vazio = sem separação por naipe
-  idadeMin            Int?     @map("idade_min")   // idade pelo ano de nascimento (ano do evento − ano de nascimento)
-  idadeMax            Int?     @map("idade_max")
-  faixas              String[]                     // cores de faixa aceitas; vazio = todas
-  turnos              Int     @default(1) // rodízio: 1 = turno simples, 2 = turno e returno
-  variante            String? // eliminatório: SIMPLES ou REPESCAGEM
+  naipe                 Naipe?                       // vazio = sem separação por naipe
+  idadeMin              Int?     @map("idade_min")   // idade pelo ano de nascimento (ano do evento − ano de nascimento)
+  idadeMax              Int?     @map("idade_max")
+  faixas                String[]                     // cores de faixa aceitas; vazio = todas
+  turnos                Int     @default(1) // rodízio: 1 = turno simples, 2 = turno e returno
+  rodadasSuico          Int?  @map("rodadas_suico") // só sistema suíço: quantas rodadas o torneio terá
+  variante              String? // eliminatório: SIMPLES ou REPESCAGEM
   classificadosPorGrupo Int?  @map("classificados_por_grupo") // misto: quantos de cada grupo avançam
-  melhoresPosicao     Int?   @map("melhores_posicao") // misto, facultativo: posição que disputa vagas entre os grupos (ex.: 3)
-  melhoresVagas       Int?   @map("melhores_vagas")   // misto, facultativo: quantos desse ranking avançam (ex.: 8)
-  absoluto            Boolean  @default(false) // só lutas: sem limite de peso; participantes definidos no dia
-  terceiroLugar       String?  @map("terceiro_lugar") // DISPUTA_3LUGAR, DOIS_BRONZES ou SEM_DISPUTA (sistemas eliminatórios)
-  jogosPorSerie       Int?     @map("jogos_por_serie") // só play-off: série em melhor de 3, 5 ou 7
-  jogosPorSerieFinal  Int?     @map("jogos_por_serie_final") // opcional: a final usa outro tamanho de série
-  numTempos           Int?     @map("num_tempos") // só placar corrido: ex.: 2 tempos
-  duracaoTempoMin     Int?     @map("duracao_tempo_min") // minutos de cada tempo (ex.: 15 no futsal escolar)
-  intervaloTemposMin  Int?     @map("intervalo_tempos_min") // intervalo entre os tempos
-  duracaoJogoMin      Int?     @map("duracao_jogo_min") // duração total estimada do jogo (calculada no corrido)
-  intervaloJogosMin   Int      @default(10) @map("intervalo_jogos_min") // folga entre um jogo e o seguinte no mesmo local
-  sorteioEm           DateTime? @map("sorteio_em") // quando os grupos/chaves foram sorteados
+  melhoresPosicao       Int?   @map("melhores_posicao") // misto, facultativo: posição que disputa vagas entre os grupos (ex.: 3)
+  melhoresVagas         Int?   @map("melhores_vagas")   // misto, facultativo: quantos desse ranking avançam (ex.: 8)
+  absoluto              Boolean  @default(false) // só lutas: sem limite de peso; participantes definidos no dia
+  terceiroLugar         String?  @map("terceiro_lugar") // DISPUTA_3LUGAR, DOIS_BRONZES ou SEM_DISPUTA (sistemas eliminatórios)
+  jogosPorSerie         Int?     @map("jogos_por_serie") // só play-off: série em melhor de 3, 5 ou 7
+  jogosPorSerieFinal    Int?     @map("jogos_por_serie_final") // opcional: a final usa outro tamanho de série
+  numTempos             Int?     @map("num_tempos") // só placar corrido: ex.: 2 tempos
+  duracaoTempoMin       Int?     @map("duracao_tempo_min") // minutos de cada tempo (ex.: 15 no futsal escolar)
+  intervaloTemposMin    Int?     @map("intervalo_tempos_min") // intervalo entre os tempos
+  duracaoJogoMin        Int?     @map("duracao_jogo_min") // duração total estimada do jogo (calculada no corrido)
+  intervaloJogosMin     Int      @default(10) @map("intervalo_jogos_min") // folga entre um jogo e o seguinte no mesmo local
+  sorteioEm             DateTime? @map("sorteio_em") // quando os grupos/chaves foram sorteados
+  raias                 Int? // só provas de marca: raias (ou posições simultâneas) disponíveis; vazio = prova sem baterias
+  janelaInicio          DateTime? @map("janela_inicio")   // provas de marca: início do horário do torneio inteiro
+  janelaFim             DateTime? @map("janela_fim")      // provas de marca: fim do horário
+  janelaLocalId         Int?      @map("janela_local_id") // local da prova (um local do evento)
 
   disputas      Disputa[]
   participantes TorneioEquipe[]
@@ -411,6 +425,10 @@ model TorneioEquipe {
   posicao       Int?    // resultado do sorteio (RN166): posição na chave, ordem no rodízio ou ordem dentro do grupo
   desempateManual Int?  @map("desempate_manual") // RN185: ordem decidida à mão pelo coordenador quando os critérios não resolvem o empate
   desempateMelhores Int? @map("desempate_melhores") // RN240: ordem à mão para empate no ranking entre grupos
+  marca         Float?  // só provas de marca: tempo em segundos, ou distância (m) / peso (kg)
+  semMarca      Boolean @default(false) @map("sem_marca") // não compareceu, desclassificado ou sem marca válida; fica fora do pódio
+  bateria       Int? // só provas de marca: número da bateria
+  raia          Int? // só provas de marca: raia dentro da bateria
 
   @@id([torneioId, equipeId])
   @@map("torneio_equipe")
@@ -446,6 +464,7 @@ model Disputa {
   motivoAnulacao String?   @map("motivo_anulacao") // só quando ANULADA
   resultadoEm DateTime? @map("resultado_em") // quando o resultado foi registrado (base do prazo de recurso)
   status     StatusDisputa @default(AGENDADA)
+  revisar       Boolean @default(false) // suíço: rodada marcada "a revisar" depois de uma correção de resultado anterior
 
   partida     Partida?
   prova       Prova?

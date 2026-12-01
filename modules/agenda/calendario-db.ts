@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { duracaoDoJogo } from "./distribuir";
 import type { Escopo, JogoIcs } from "./ics";
+import { provasAgendadas } from "@/modules/publico/provas-db";
 
 // Só jogos com horário. Mostra apenas nomes de equipes (nunca atletas), como nas páginas públicas.
 export async function carregarCalendario(escopo: Escopo, id: number): Promise<{ nome: string; jogos: JogoIcs[] } | null> {
@@ -80,5 +81,26 @@ export async function carregarCalendario(escopo: Escopo, id: number): Promise<{ 
       cancelado: d.status === "ANULADA",
     };
   });
+  // RN285: provas de marca entram como um evento do horário inteiro do torneio.
+  const provas = await provasAgendadas({
+    eventoId: escopo === "evento" ? id : undefined,
+    modalidadeId: escopo === "modalidade" ? id : undefined,
+    torneioId: escopo === "torneio" ? id : undefined,
+    delegacaoId: escopo === "delegacao" ? id : undefined,
+    equipeId: escopo === "equipe" ? id : undefined,
+  });
+  for (const p of provas) {
+    jogos.push({
+      id: p.torneioId,
+      uid: `prova-${p.torneioId}@gescontest`,
+      inicio: p.inicio,
+      fim: p.fim,
+      titulo: `${p.modalidade}: ${p.torneio}`,
+      local: p.local,
+      descricao: `${p.modalidade} — ${p.torneio}\nProva de marca: o horário vale para o torneio inteiro (baterias dentro dele).`,
+      cancelado: false,
+    });
+  }
+  jogos.sort((x, y) => x.inicio.getTime() - y.inicio.getTime());
   return { nome, jogos };
 }

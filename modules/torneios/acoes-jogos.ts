@@ -22,6 +22,7 @@ export async function gerarJogos(eventoId: number, modalidadeId: number, torneio
   const erro = (msg: string) => redirect(`${volta}?erro=${encodeURIComponent(msg)}`);
 
   const sistema = torneio.sistemaDisputa;
+  if (sistema === "SUICO") redirect(`${volta.replace(/\/jogos$/, "")}/suico`); // RN276: o suíço gera rodada a rodada, em outra tela
   const eliminatorio = sistema === "ELIMINATORIO";
   if (sistema !== "RODIZIO" && sistema !== "MISTO" && !eliminatorio) {
     erro(`A geração de ${tm.jogos} deste sistema de disputa ainda não está disponível.`);

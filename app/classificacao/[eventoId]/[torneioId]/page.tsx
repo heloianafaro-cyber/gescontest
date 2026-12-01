@@ -8,6 +8,10 @@ import { tabelasDoTorneio, rankingDosMelhores } from "@/modules/torneios/classif
 import { RankingMelhoresTabela } from "@/components/ranking-melhores";
 import { podioDoTorneio } from "@/modules/publico/podio-db";
 import { PodioTorneio } from "@/components/podio-torneio";
+import { pontosTexto } from "@/modules/torneios/exibicao";
+import { marcasDoTorneio } from "@/modules/publico/marcas-db";
+import { provasAgendadas } from "@/modules/publico/provas-db";
+import { chaveDia, horaBahia, rotuloDia } from "@/modules/publico/formato";
 
 export const instant = false;
 
@@ -32,6 +36,8 @@ export default async function TorneioPublico({ params }: { params: Promise<{ eve
   const modalidade = t.modalidade.nome;
   const podio = await podioDoTorneio(torneioId);
   const ranking = rankingDosMelhores(dados);
+  const marcas = await marcasDoTorneio(torneioId);
+  const horarioDaProva = marcas ? (await provasAgendadas({ torneioId }))[0] ?? null : null;
 
   return (
     <main className="mx-auto max-w-4xl space-y-8 p-6 sm:p-8">
@@ -39,8 +45,14 @@ export default async function TorneioPublico({ params }: { params: Promise<{ eve
         <h1 className="text-xl font-semibold">{modalidade} · {t.nome}</h1>
         <div className="flex gap-4 text-sm">
           <Link href={`/classificacao/${eventoId}`} className="underline">Outros torneios</Link>
-          <Link href={`/jogos/${eventoId}?modalidade=${t.modalidadeId}`} className="underline">Jogos desta modalidade</Link>
+          <Link href={`/jogos/${eventoId}?modalidade=${t.modalidadeId}`} className="underline">Competições desta modalidade</Link>
         </div>
+        {horarioDaProva && (
+          <p className="text-sm text-muted-foreground">
+            <span className="capitalize">{rotuloDia(chaveDia(horarioDaProva.inicio))}</span>, das {horaBahia(horarioDaProva.inicio)} às {horaBahia(horarioDaProva.fim)}
+            {horarioDaProva.local ? ` · ${horarioDaProva.local}` : ""}
+          </p>
+        )}
       </header>
 
       {podio?.completo && (
@@ -66,9 +78,19 @@ export default async function TorneioPublico({ params }: { params: Promise<{ eve
                   <th className="pr-2">V</th>
                   <th className="pr-2">E</th>
                   <th className="pr-2">D</th>
-                  <th className="pr-2">+</th>
-                  <th className="pr-2">-</th>
-                  <th className="pr-2">Saldo</th>
+                  {t.sistemaDisputa === "SUICO" ? (
+                  <>
+                    <th className="pr-2" title="Buchholz: soma dos pontos dos adversários">Buch.</th>
+                    <th className="pr-2" title="Buchholz sem o pior resultado">Buch.-1</th>
+                    <th className="pr-2" title="Sonneborn-Berger">S-B</th>
+                  </>
+                ) : (
+                  <>
+                    <th className="pr-2">+</th>
+                    <th className="pr-2">-</th>
+                    <th className="pr-2">Saldo</th>
+                  </>
+                )}
                 </tr>
               </thead>
               <tbody>
@@ -79,14 +101,24 @@ export default async function TorneioPublico({ params }: { params: Promise<{ eve
                       {nome(l.equipeId)}
                       {tab.grupo !== null && l.posicao <= k && <span className="ml-2 text-xs font-normal text-muted-foreground">classificado</span>}
                     </td>
-                    <td className="pr-2">{l.pontos}</td>
+                    <td className="pr-2">{pontosTexto(l.pontos, t.modalidade.formatoPlacar)}</td>
                     <td className="pr-2">{l.jogos}</td>
                     <td className="pr-2">{l.vitorias}</td>
                     <td className="pr-2">{l.empates}</td>
                     <td className="pr-2">{l.derrotas}</td>
-                    <td className="pr-2">{l.pro}</td>
-                    <td className="pr-2">{l.contra}</td>
-                    <td className="pr-2">{l.saldo}</td>
+                    {t.sistemaDisputa === "SUICO" ? (
+                      <>
+                        <td className="pr-2">{pontosTexto(l.buchholz, "MENTE")}</td>
+                        <td className="pr-2">{pontosTexto(l.buchholzCorte1, "MENTE")}</td>
+                        <td className="pr-2">{(l.sonneborn / 2).toLocaleString("pt-BR")}</td>
+                      </>
+                    ) : (
+                      <>
+                        <td className="pr-2">{l.pro}</td>
+                        <td className="pr-2">{l.contra}</td>
+                        <td className="pr-2">{l.saldo}</td>
+                      </>
+                    )}
                   </tr>
                 ))}
               </tbody>
@@ -102,6 +134,61 @@ export default async function TorneioPublico({ params }: { params: Promise<{ eve
         <RankingMelhoresTabela ranking={ranking} nomes={dados.nomes} posicao={t.melhoresPosicao} vagas={t.melhoresVagas} />
       )}
 
+      {marcas && marcas.baterias.length > 0 && (
+        <section className="space-y-2">
+          <h2 className="text-lg font-semibold">Baterias</h2>
+          {marcas.baterias.map((b) => (
+            <div key={b.numero ?? "sem"} className="space-y-1">
+              <h3 className="border-b text-sm font-semibold">{b.numero === null ? "Sem bateria" : `Bateria ${b.numero}`}</h3>
+              <ul className="text-sm">
+                {b.itens.map((i, k) => (
+                  <li key={k} className="flex gap-2">
+                    <span className="w-14 text-muted-foreground">{i.raia ? `Raia ${i.raia}` : ""}</span>
+                    <span>{i.nome} <span className="text-xs text-muted-foreground">({i.delegacao})</span></span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </section>
+      )}
+
+      {marcas && (
+        <section className="space-y-2">
+          <h2 className="text-lg font-semibold">Resultado por marca</h2>
+          {marcas.linhas.length === 0 && <p className="text-sm">Nenhuma marca foi divulgada ainda.</p>}
+          {marcas.linhas.length > 0 && (
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b text-left text-muted-foreground">
+                  <th className="py-1 pr-2">#</th>
+                  <th className="pr-2">Equipe</th>
+                  <th className="pr-2">Delegação</th>
+                  {marcas.baterias.length > 0 && <th className="pr-2">Bateria</th>}
+                  <th>Marca</th>
+                </tr>
+              </thead>
+              <tbody>
+                {marcas.linhas.map((l, i) => (
+                  <tr key={i} className="border-b">
+                    <td className="py-1 pr-2">{l.posicao}º</td>
+                    <td className="pr-2">{l.nome}</td>
+                    <td className="pr-2">{l.delegacao}</td>
+                    {marcas.baterias.length > 0 && <td className="pr-2">{l.bateria ?? "—"}</td>}
+                    <td className="font-medium">{l.marca}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          {marcas.semMarca.length > 0 && (
+            <p className="text-xs text-muted-foreground">Sem marca: {marcas.semMarca.map((s) => `${s.nome} (${s.delegacao})`).join(", ")}.</p>
+          )}
+          {marcas.pendentes > 0 && <p className="text-xs text-muted-foreground">{marcas.pendentes} participante(s) ainda sem marca.</p>}
+        </section>
+      )}
+
+      {!marcas && (
       <section className="space-y-4">
         <h2 className="text-lg font-semibold">
           {t.sistemaDisputa === "RODIZIO" ? "Jogos por rodada" : "Jogos e chave"}
@@ -118,6 +205,7 @@ export default async function TorneioPublico({ params }: { params: Promise<{ eve
           </div>
         ))}
       </section>
+      )}
     </main>
   );
 }

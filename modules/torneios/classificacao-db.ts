@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { classificar, CRITERIOS_PADRAO, posicoesDefinidas, type JogoClass, type Linha } from "./classificacao";
+import { classificar, CRITERIOS_PADRAO, CRITERIOS_SUICO, posicoesDefinidas, type JogoClass, type Linha } from "./classificacao";
 import { distribuirMelhores, rankearMelhores, type RankingMelhores } from "./melhores";
 
 // Acesso ao banco para a classificação (RN185) e para a entrada dos classificados no mata-mata (RN183).
@@ -21,14 +21,16 @@ export async function tabelasDoTorneio(tx: Tx, torneioId: number) {
   const nomes = new Map(t.participantes.map((p) => [p.equipeId, p.equipe.nome]));
   const formato = t.modalidade.formatoPlacar;
   const temTabela =
-    (t.sistemaDisputa === "RODIZIO" || t.sistemaDisputa === "MISTO") &&
-    (formato === "CORRIDO" || formato === "SETS" || formato === "LUTA");
+    (t.sistemaDisputa === "RODIZIO" || t.sistemaDisputa === "MISTO" || t.sistemaDisputa === "SUICO") &&
+    (formato === "CORRIDO" || formato === "SETS" || formato === "LUTA" || formato === "MENTE");
   if (!temTabela) return { torneio: t, nomes, tabelas: [] as Tabela[], cfg: null };
 
   const criterios =
-    t.modalidade.criteriosDesempate.length > 0
+    t.sistemaDisputa === "SUICO"
+      ? CRITERIOS_SUICO // RN279: no suíço a ordem é fixa
+      : t.modalidade.criteriosDesempate.length > 0
       ? t.modalidade.criteriosDesempate
-      : (CRITERIOS_PADRAO[formato === "SETS" ? "SETS" : "CORRIDO"] ?? []);
+      : (CRITERIOS_PADRAO[formato === "SETS" ? "SETS" : formato === "MENTE" ? "MENTE" : "CORRIDO"] ?? []);
   const cfg = { pontosVit: t.pontosVit, pontosEmp: t.pontosEmp, pontosDer: t.pontosDer, criterios };
 
   const grupoDe = new Map(t.participantes.map((p) => [p.equipeId, p.grupo]));
@@ -67,8 +69,24 @@ export async function tabelasDoTorneio(tx: Tx, torneioId: number) {
         pontosSetB: p.sets.reduce((s, x) => s + x.pontosB, 0),
       });
     }
-    const completa = doGrupo.length > 0 && doGrupo.every((d) => !["AGENDADA", "EM_ANDAMENTO"].includes(d.status));
-    return { grupo: g, linhas: classificar(equipes, jogos, cfg), completa, jogos };
+    // Suíço (RN276): quem não jogou numa rodada gerada ficou de folga e ganha o ponto da vitória.
+    const folgas = new Map<number, number>();
+    let rodadasGeradas = 0;
+    if (t.sistemaDisputa === "SUICO") {
+      const rodadas = [...new Set(t.disputas.map((d) => d.rodada ?? 0))].filter((r) => r > 0);
+      rodadasGeradas = rodadas.length;
+      for (const rod of rodadas) {
+        const jogaram = new Set<number>();
+        for (const d of t.disputas.filter((x) => x.rodada === rod)) {
+          if (d.partida?.equipeAId != null) jogaram.add(d.partida.equipeAId);
+          if (d.partida?.equipeBId != null) jogaram.add(d.partida.equipeBId);
+        }
+        for (const e of equipes) if (!jogaram.has(e.id)) folgas.set(e.id, (folgas.get(e.id) ?? 0) + 1);
+      }
+    }
+    const todasAsRodadas = t.sistemaDisputa !== "SUICO" || (t.rodadasSuico != null && rodadasGeradas >= t.rodadasSuico);
+    const completa = doGrupo.length > 0 && todasAsRodadas && doGrupo.every((d) => !["AGENDADA", "EM_ANDAMENTO"].includes(d.status));
+    return { grupo: g, linhas: classificar(equipes, jogos, cfg, folgas), completa, jogos };
   });
   return { torneio: t, nomes, tabelas, cfg };
 }

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { exigirCoordenadorDoEvento } from "@/modules/eventos/acesso";
 import { tabelasDoTorneio, rankingDosMelhores } from "@/modules/torneios/classificacao-db";
+import { pontosTexto } from "@/modules/torneios/exibicao";
 import { RankingMelhoresTabela } from "@/components/ranking-melhores";
 import { salvarDesempate } from "@/modules/torneios/acoes-classificacao";
 import { Button } from "@/components/ui/button";
@@ -68,9 +69,19 @@ export default async function Classificacao({
                 <th className="pr-2">V</th>
                 <th className="pr-2">E</th>
                 <th className="pr-2">D</th>
-                <th className="pr-2">+</th>
-                <th className="pr-2">-</th>
-                <th className="pr-2">Saldo</th>
+                {t.sistemaDisputa === "SUICO" ? (
+                  <>
+                    <th className="pr-2" title="Buchholz: soma dos pontos dos adversários">Buch.</th>
+                    <th className="pr-2" title="Buchholz sem o pior resultado">Buch.-1</th>
+                    <th className="pr-2" title="Sonneborn-Berger">S-B</th>
+                  </>
+                ) : (
+                  <>
+                    <th className="pr-2">+</th>
+                    <th className="pr-2">-</th>
+                    <th className="pr-2">Saldo</th>
+                  </>
+                )}
               </tr>
             </thead>
             <tbody>
@@ -81,14 +92,24 @@ export default async function Classificacao({
                 >
                   <td className="py-1 pr-2">{l.posicao}º{l.empatada ? " ⚠" : ""}</td>
                   <td className="pr-2">{nome(l.equipeId)}</td>
-                  <td className="pr-2">{l.pontos}</td>
+                  <td className="pr-2">{pontosTexto(l.pontos, t.modalidade.formatoPlacar)}</td>
                   <td className="pr-2">{l.jogos}</td>
                   <td className="pr-2">{l.vitorias}</td>
                   <td className="pr-2">{l.empates}</td>
                   <td className="pr-2">{l.derrotas}</td>
-                  <td className="pr-2">{l.pro}</td>
-                  <td className="pr-2">{l.contra}</td>
-                  <td className="pr-2">{l.saldo}</td>
+                  {t.sistemaDisputa === "SUICO" ? (
+                    <>
+                      <td className="pr-2">{pontosTexto(l.buchholz, "MENTE")}</td>
+                      <td className="pr-2">{pontosTexto(l.buchholzCorte1, "MENTE")}</td>
+                      <td className="pr-2">{(l.sonneborn / 2).toLocaleString("pt-BR")}</td>
+                    </>
+                  ) : (
+                    <>
+                      <td className="pr-2">{l.pro}</td>
+                      <td className="pr-2">{l.contra}</td>
+                      <td className="pr-2">{l.saldo}</td>
+                    </>
+                  )}
                 </tr>
               ))}
             </tbody>

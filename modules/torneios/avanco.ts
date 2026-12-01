@@ -215,6 +215,11 @@ export async function aplicarAcao(disputaId: number, papel: Papel, formData: For
     sets.push({ a: a ?? Number.NaN, b: b ?? Number.NaN });
   }
   const mataMata = t.sistemaDisputa === "ELIMINATORIO" || (t.sistemaDisputa === "MISTO" && !(d.fase ?? "").startsWith("Grupo"));
+  // RN272: esportes da mente: vitória de A = 1x0, empate = 0x0, vitória de B = 0x1.
+  const mente = t.modalidade.formatoPlacar === "MENTE";
+  const resultadoMente = String(formData.get("resultadoMente") ?? "");
+  const placarMente: [number | null, number | null] =
+    resultadoMente === "A" ? [1, 0] : resultadoMente === "B" ? [0, 1] : resultadoMente === "EMPATE" ? [0, 0] : [null, null];
   const entrada: EntradaResultado = {
     formato: t.modalidade.formatoPlacar,
     mataMata,
@@ -223,8 +228,8 @@ export async function aplicarAcao(disputaId: number, papel: Papel, formData: For
     desempate: t.modalidade.desempateMataMata,
     woPlacarVencedor: t.woPlacarVencedor,
     woPlacarPerdedor: t.woPlacarPerdedor,
-    placarA: numero(formData.get("placarA")),
-    placarB: numero(formData.get("placarB")),
+    placarA: mente ? placarMente[0] : numero(formData.get("placarA")),
+    placarB: mente ? placarMente[1] : numero(formData.get("placarB")),
     sets,
     prorrogacao: formData.get("prorrogacao") === "on",
     vencedorDesempate: lado(formData.get("vencedorDesempate")),

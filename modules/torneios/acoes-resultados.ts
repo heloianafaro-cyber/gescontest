@@ -8,15 +8,23 @@ import { exigirPerfil } from "@/modules/usuarios/sessao";
 import type { EstadoForm } from "@/modules/eventos/acoes";
 import { aplicarAcao } from "./avanco";
 import { marcarResultadoEm } from "@/modules/recursos/resultado-em";
+import { categoriaDoFormato, dadosDaCategoria } from "@/modules/torneios/categorias";
 
 function textos(formData: FormData) {
   return Object.fromEntries(formData) as Record<string, string>;
 }
 
+// RN278: corrigir o resultado de uma rodada do suíço marca as rodadas seguintes como "a revisar".
+async function marcarRevisarSuico(jogo: { torneioId: number; rodada: number | null; status: string; torneio: { sistemaDisputa: string } }) {
+  if (jogo.torneio.sistemaDisputa !== "SUICO" || jogo.rodada === null) return;
+  if (jogo.status !== "ENCERRADA" && jogo.status !== "WO") return; // primeira vez que o resultado é lançado: não é correção
+  await prisma.disputa.updateMany({ where: { torneioId: jogo.torneioId, rodada: { gt: jogo.rodada } }, data: { revisar: true } });
+}
+
 async function jogoDoEvento(eventoId: number, disputaId: number) {
   return prisma.disputa.findFirst({
     where: { id: disputaId, torneio: { modalidade: { eventoId } } },
-    select: { id: true, torneioId: true, torneio: { select: { modalidadeId: true } } },
+    select: { id: true, torneioId: true, status: true, rodada: true, torneio: { select: { modalidadeId: true, sistemaDisputa: true, modalidade: { select: { formatoPlacar: true, tipoJogo: true } } } } },
   });
 }
 
@@ -34,8 +42,10 @@ export async function registrarComoCoordenador(
   const r = await aplicarAcao(disputaId, "COORDENADOR", formData);
   if (r.erro) return { erro: r.erro, valores: textos(formData) };
   await marcarResultadoEm(disputaId); // RN234: base do prazo de recurso
+  await marcarRevisarSuico(jogo);
 
-  const volta = `/coordenador/eventos/${eventoId}/modalidades/${jogo.torneio.modalidadeId}/torneios/${jogo.torneioId}/jogos`;
+  const base = `/coordenador/eventos/${eventoId}/modalidades/${jogo.torneio.modalidadeId}/torneios/${jogo.torneioId}`;
+  const volta = jogo.torneio.sistemaDisputa === "SUICO" ? `${base}/suico` : `${base}/jogos`;
   revalidatePath(volta);
   revalidatePath(`/staff/jogos/${eventoId}`);
   redirect(volta);
@@ -55,8 +65,11 @@ export async function registrarComoStaff(
   const r = await aplicarAcao(disputaId, "STAFF", formData);
   if (r.erro) return { erro: r.erro, valores: textos(formData) };
   await marcarResultadoEm(disputaId); // RN234: base do prazo de recurso
+  await marcarRevisarSuico(jogo);
 
   revalidatePath(`/staff/jogos/${eventoId}`);
   revalidatePath(`/coordenador/eventos/${eventoId}/modalidades/${jogo.torneio.modalidadeId}/torneios/${jogo.torneioId}/jogos`);
-  redirect(`/staff/jogos/${eventoId}`);
+  // Volta para a lista da mesma categoria (jogos, combates, esportes da mente...).
+  const slug = dadosDaCategoria(categoriaDoFormato(jogo.torneio.modalidade.formatoPlacar, jogo.torneio.modalidade.tipoJogo)).slug;
+  redirect(`/staff/jogos/${eventoId}?categoria=${slug}`);
 }
