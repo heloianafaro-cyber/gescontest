@@ -20,8 +20,7 @@
        <main className="space-y-6 p-8">
          <div className="space-y-1">
            <h1 className="text-xl font-semibold">Locais: {evento.nome}</h1>
-           <Link href={`/coordenador/eventos/${eventoId}/editar`} className="text-sm underline">
-             Voltar ao evento
+           <Link href={`/coordenador/eventos/${eventoId}/agenda`} className="text-sm underline">Voltar ao Agendamento ao evento
            </Link>
          </div>
 

@@ -37,16 +37,7 @@ export default async function Eventos() {
             </p>
             <div className="flex flex-wrap gap-x-4 gap-y-1">
               <Link href={`/coordenador/eventos/${e.id}/editar`} className="text-sm underline">
-                Editar ou excluir
-              </Link>
-              <Link href={`/coordenador/eventos/${e.id}/regulamentos`} className="text-sm underline">
-                Regulamentos
-              </Link>
-              <Link href={`/coordenador/eventos/${e.id}/conferencia`} className="text-sm underline">
-                Conferência
-              </Link>
-              <Link href={`/coordenador/eventos/${e.id}/listas`} className="text-sm underline">
-                Listas de atletas
+                Gerenciar evento
               </Link>
             </div>
           </li>

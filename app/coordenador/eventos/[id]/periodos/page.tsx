@@ -23,8 +23,7 @@ export default async function Periodos({ params }: { params: Promise<{ id: strin
     <main className="space-y-6 p-8">
       <div className="space-y-1">
         <h1 className="text-xl font-semibold">Períodos dos jogos: {evento.nome}</h1>
-        <Link href={`/coordenador/eventos/${eventoId}/editar`} className="text-sm underline">
-          Voltar ao evento
+        <Link href={`/coordenador/eventos/${eventoId}/agenda`} className="text-sm underline">Voltar ao Agendamento ao evento
         </Link>
         <p className="text-sm text-muted-foreground">
           São as faixas de horário em que os jogos podem acontecer. A agenda usa estes períodos.

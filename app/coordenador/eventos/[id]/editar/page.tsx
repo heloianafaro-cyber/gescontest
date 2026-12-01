@@ -29,13 +29,11 @@ export default async function EditarEvento({ params }: { params: Promise<{ id: s
 
   const links: (readonly [string, string])[] = [
     ["coordenadores", "Gerenciar coordenadores"],
-    ["locais", "Locais"],
     ["modalidades", "Modalidades"],
-    ["periodos", "Períodos dos jogos"],
     ["regulamentos", "Regulamentos"],
     ["conferencia", "Conferência"],
     ["listas", "Listas de atletas"],
-    ["agenda", "Agenda"],
+    ["agenda", "Agendamento"],
     ["boletins", "Boletins"],
     ["recursos", recursosAbertos > 0 ? `Recursos de jogos (${recursosAbertos} em análise)` : "Recursos de jogos"],
   ];

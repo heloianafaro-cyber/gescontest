@@ -7,7 +7,7 @@ import { lerDescansos, lerLigacoes } from "@/modules/agenda/config";
 
 export async function salvarConfigAgenda(eventoId: number, formData: FormData) {
   await exigirCoordenadorDoEvento(eventoId);
-  const base = `/coordenador/eventos/${eventoId}/agenda`;
+  const base = `/coordenador/eventos/${eventoId}/agenda/configuracao`;
   const erro = (msg: string): never => redirect(`${base}?erro=${encodeURIComponent(msg)}`);
 
   const [modalidades, locais] = await Promise.all([

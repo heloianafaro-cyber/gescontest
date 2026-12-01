@@ -64,7 +64,7 @@ export type Pendente = { jogoId: number; motivo: string };
 export const MOTIVO = {
   SEM_PERIODO: "Nenhum período do dia está configurado.",
   SEM_LOCAL: "O evento não tem locais cadastrados.",
-  SEM_LOCAL_DA_MODALIDADE: "Nenhum local foi marcado para esta modalidade (veja Agenda > Locais de cada modalidade).",
+  SEM_LOCAL_DA_MODALIDADE: "Nenhum local foi marcado para esta modalidade (veja Agendamento > Configuração por modalidade).",
   MUITO_LONGO: "O jogo é mais longo que qualquer período do dia.",
   NAO_COUBE: "Não coube nos dias, períodos e locais disponíveis.",
   DEPENDE: "Depende de um jogo que não coube na agenda.",

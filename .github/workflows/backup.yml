@@ -1,0 +1,45 @@
+name: Backup do banco
+
+# Todo dia às 04:00 (horário da Bahia = 07:00 UTC). Também pode ser rodado à mão na aba Actions.
+on:
+  schedule:
+    - cron: "0 7 * * *"
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    env:
+      PG_VERSAO: "17" # use a mesma versão (ou maior) do PostgreSQL do Neon
+    steps:
+      - name: Instalar o cliente do PostgreSQL
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc --fail https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          . /etc/os-release
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $VERSION_CODENAME-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update
+          sudo apt-get install -y "postgresql-client-$PG_VERSAO"
+
+      - name: Gerar o backup e criptografar
+        env:
+          BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          BACKUP_SENHA: ${{ secrets.BACKUP_SENHA }}
+        run: |
+          set -euo pipefail
+          "/usr/lib/postgresql/$PG_VERSAO/bin/pg_dump" "$BACKUP_DATABASE_URL" --format=custom --no-owner --no-privileges -f backup.dump
+          test -s backup.dump
+          gpg --batch --yes --passphrase "$BACKUP_SENHA" --symmetric --cipher-algo AES256 -o backup.dump.gpg backup.dump
+          rm backup.dump
+          ls -l backup.dump.gpg
+
+      - name: Enviar para o bucket de backup (R2)
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.BACKUP_S3_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_S3_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          BACKUP_S3_ENDPOINT: ${{ secrets.BACKUP_S3_ENDPOINT }}
+          BACKUP_S3_BUCKET: ${{ secrets.BACKUP_S3_BUCKET }}
+        run: |
+          set -euo pipefail
+          aws s3 cp backup.dump.gpg "s3://$BACKUP_S3_BUCKET/gescontest-$(date -u +%Y-%m-%d-%H%M).dump.gpg" --endpoint-url "$BACKUP_S3_ENDPOINT"

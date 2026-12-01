@@ -40,7 +40,7 @@ export default async function DistribuirJogos({
     <main className="space-y-6 p-8">
       <div className="space-y-1">
         <h1 className="text-xl font-semibold">Distribuir jogos — {evento.nome}</h1>
-        <Link href={base} className="text-sm underline">Voltar para a agenda</Link>
+        <Link href={base} className="text-sm underline">Voltar ao Agendamento</Link>
       </div>
 
       <section className="max-w-3xl space-y-2 text-sm">
