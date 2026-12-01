@@ -10,7 +10,7 @@ jobs:
   backup:
     runs-on: ubuntu-latest
     env:
-      PG_VERSAO: "17" # use a mesma versão (ou maior) do PostgreSQL do Neon
+      PG_VERSAO: "18" # use a mesma versão (ou maior) do PostgreSQL do Neon
     steps:
       - name: Instalar o cliente do PostgreSQL
         run: |
