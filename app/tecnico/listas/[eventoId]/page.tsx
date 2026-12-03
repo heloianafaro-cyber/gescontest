@@ -9,7 +9,7 @@ export default async function ListaDaDelegacao({ params }: { params: Promise<{ e
   const eventoId = Number((await params).eventoId);
   if (!Number.isInteger(eventoId)) notFound();
   const delegacao = await delegacaoDoChefe();
-  if (!delegacao) notFound();
+  if (!delegacao || delegacao.eventoId !== eventoId) notFound(); // RN299
 
   const lista = await carregarListaDelegacao(eventoId, delegacao);
   if (!lista) notFound();
@@ -22,7 +22,7 @@ export default async function ListaDaDelegacao({ params }: { params: Promise<{ e
           ⚠ {avisos} equipe(s) da sua delegação não atingiram o mínimo de inscritos. Veja os avisos abaixo.
         </p>
       )}
-      <ListaDelegacaoView lista={lista} voltarHref="/tecnico/listas" csvHref={`/tecnico/listas/${eventoId}/csv`} />
+      <ListaDelegacaoView lista={lista} voltarHref="/tecnico" csvHref={`/tecnico/listas/${eventoId}/csv`} />
     </>
   );
 }

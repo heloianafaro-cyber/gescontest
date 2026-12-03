@@ -29,6 +29,7 @@ const selecao = {
   torneio: {
     select: {
       nome: true,
+      tabuleiros: true,
       modalidadeId: true,
       modalidade: { select: { nome: true, formatoPlacar: true, tipoJogo: true, mae: { select: { nome: true } } } },
     },
@@ -78,6 +79,7 @@ function paraJogo(d: Linha): JogoPublico {
     resultado: {
       status: d.status,
       formato: mod.formatoPlacar ?? null,
+      porEquipes: mod.formatoPlacar === "MENTE" && d.torneio.tabuleiros != null,
       placarA: p?.placarA ?? null,
       placarB: p?.placarB ?? null,
       sets: (p?.sets ?? []).map((s) => ({ a: s.pontosA, b: s.pontosB })),

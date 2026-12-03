@@ -13,7 +13,12 @@ export default async function MinhaDelegacao() {
       where: { id: Number(sessao.user.id) },
       select: { delegacaoId: true },
     }),
-    prisma.delegacao.findMany({ orderBy: { nome: "asc" }, select: { id: true, nome: true } }),
+    // RN299: só aparecem delegações ligadas a um evento; o nome do evento ajuda a escolher a certa.
+    prisma.delegacao.findMany({
+      where: { eventoId: { not: null } },
+      orderBy: [{ evento: { dataInicio: "desc" } }, { nome: "asc" }],
+      select: { id: true, nome: true, evento: { select: { nome: true } } },
+    }),
   ]);
 
   return (
@@ -25,7 +30,7 @@ export default async function MinhaDelegacao() {
       {delegacoes.length === 0 ? (
         <p>Ainda não há delegações cadastradas. Fale com o coordenador.</p>
       ) : (
-        <FormDelegacaoAtleta delegacoes={delegacoes} atualId={atleta?.delegacaoId ?? null} />
+        <FormDelegacaoAtleta delegacoes={delegacoes.map((d) => ({ id: d.id, nome: `${d.nome} — ${d.evento?.nome ?? ""}` }))} atualId={atleta?.delegacaoId ?? null} />
       )}
     </main>
   );

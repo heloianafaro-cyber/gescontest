@@ -17,7 +17,7 @@ export type EstadoConta = {
 
 type TipoCriavel = "STAFF" | "TECNICO" | "PROF" | "ADM";
 
-async function criarConta(tipo: TipoCriavel, formData: FormData): Promise<EstadoConta> {
+async function criarConta(tipo: TipoCriavel, formData: FormData, coordenadorId?: number): Promise<EstadoConta> {
   const valores = Object.fromEntries(formData) as Record<string, string>;
   const resultado = contaSchema.safeParse(valores);
   if (!resultado.success) return { erro: resultado.error.issues[0].message, valores };
@@ -27,6 +27,12 @@ async function criarConta(tipo: TipoCriavel, formData: FormData): Promise<Estado
     if (!d.delegacaoId) return { erro: "Escolha a delegação do técnico.", valores };
     const delegacao = await prisma.delegacao.findUnique({ where: { id: d.delegacaoId } });
     if (!delegacao) return { erro: "Delegação não encontrada.", valores };
+    // RN299: a delegação pertence a um evento, e o coordenador só cria chefe de delegação dos eventos que coordena.
+    if (!delegacao.eventoId) return { erro: "Esta delegação ainda não está ligada a um evento.", valores };
+    const coordena = await prisma.eventoCoordenador.count({
+      where: { eventoId: delegacao.eventoId, usuarioId: coordenadorId ?? -1 },
+    });
+    if (coordena === 0) return { erro: "Você não coordena o evento desta delegação.", valores };
   }
 
   const existe = await prisma.usuario.findUnique({ where: { email: d.email } });
@@ -69,8 +75,8 @@ export async function criarStaff(_anterior: EstadoConta, formData: FormData): Pr
 }
 
 export async function criarChefe(_anterior: EstadoConta, formData: FormData): Promise<EstadoConta> {
-  await exigirPerfil("PROF");
-  const resultado = await criarConta("TECNICO", formData);
+  const sessao = await exigirPerfil("PROF");
+  const resultado = await criarConta("TECNICO", formData, Number(sessao.user.id));
   if (!resultado.erro) revalidatePath("/coordenador/contas");
   return resultado;
 }

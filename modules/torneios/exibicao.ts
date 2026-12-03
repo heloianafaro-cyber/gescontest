@@ -67,6 +67,14 @@ export function resumoResultado(
   }
 
   if (p.placarA === null || p.placarB === null) return null;
+  if (formato === "MENTE_EQUIPES") {
+    // RN296: xadrez por equipes mostra os pontos de tabuleiro (guardados em meios-pontos), ex.: 2½–1½.
+    const a = pontosTexto(p.placarA, "MENTE");
+    const b = pontosTexto(p.placarB, "MENTE");
+    let t = `${a}–${b}`;
+    if (p.placarA === p.placarB && p.vencedorId !== null) t += ` (desempate: ${p.vencedorId === p.equipeAId ? nomeA : nomeB})`;
+    return status === "WO" ? t + " · W.O." : t;
+  }
   if (formato === "MENTE") {
     // Notação do xadrez: 1–0, ½–½, 0–1.
     let t = p.placarA === p.placarB ? "½–½" : p.placarA > p.placarB ? "1–0" : "0–1";

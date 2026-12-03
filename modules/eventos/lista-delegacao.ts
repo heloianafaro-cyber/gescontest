@@ -7,10 +7,10 @@ export async function delegacaoDoChefe() {
   const sessao = await exigirPerfil("TECNICO");
   const chefe = await prisma.usuario.findUnique({
     where: { id: Number(sessao.user.id) },
-    select: { delegacaoId: true, delegacao: { select: { nome: true } } },
+    select: { delegacaoId: true, delegacao: { select: { nome: true, eventoId: true } } },
   });
   if (!chefe?.delegacaoId || !chefe.delegacao) return null;
-  return { id: chefe.delegacaoId, nome: chefe.delegacao.nome };
+  return { id: chefe.delegacaoId, nome: chefe.delegacao.nome, eventoId: chefe.delegacao.eventoId }; // RN299: a delegação pertence a um evento
 }
 
 // Todas as modalidades e provas do evento, com as equipes da delegação (ou nenhuma).

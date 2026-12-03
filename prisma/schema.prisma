@@ -199,9 +199,14 @@ model Delegacao {
   prof    Usuario   @relation("DelegacaoProf", fields: [profId], references: [id])
   membros Usuario[] @relation("DelegacaoMembros")
 
+  // RN299: a delegação pertence a um único evento (vazio só nas delegações antigas, até o coordenador ligá-las)
+  eventoId Int?    @map("evento_id")
+  evento   Evento? @relation(fields: [eventoId], references: [id], onDelete: Cascade)
+
   auxiliares Auxiliar[]
   equipes    Equipe[]
 
+  @@unique([eventoId, nome])
   @@map("delegacao")
 }
 
@@ -210,7 +215,7 @@ model Auxiliar {
   nome        String
   celular     String?
   delegacaoId Int       @map("delegacao_id")
-  delegacao   Delegacao @relation(fields: [delegacaoId], references: [id])
+  delegacao   Delegacao @relation(fields: [delegacaoId], references: [id], onDelete: Cascade)
 
   equipes EquipeAuxiliar[]
 
@@ -231,6 +236,7 @@ model Notificacao {
 
 // ----------------------------- EVENTO, MODALIDADE, TORNEIO ------------------
 model Evento {
+  delegacoes Delegacao[]
   id            Int      @id @default(autoincrement())
   nome          String
   idadeLimite   Int?     @map("idade_limite") // conta só pelo ano de nascimento
@@ -388,6 +394,8 @@ model Torneio {
   faixas                String[]                     // cores de faixa aceitas; vazio = todas
   turnos                Int     @default(1) // rodízio: 1 = turno simples, 2 = turno e returno
   rodadasSuico          Int?  @map("rodadas_suico") // só sistema suíço: quantas rodadas o torneio terá
+  tabuleiros            Int?    // xadrez por equipes: número de tabuleiros (RN294)
+  criterioPrincipal     String? @map("criterio_principal") // MATCH ou TABULEIRO (RN298)
   variante              String? // eliminatório: SIMPLES ou REPESCAGEM
   classificadosPorGrupo Int?  @map("classificados_por_grupo") // misto: quantos de cada grupo avançam
   melhoresPosicao       Int?   @map("melhores_posicao") // misto, facultativo: posição que disputa vagas entre os grupos (ex.: 3)
@@ -510,6 +518,7 @@ model Partida {
   woEquipe    Equipe? @relation("PartidaWo", fields: [woEquipeId], references: [id], onDelete: SetNull)
 
   sets SetPartida[]
+  tabuleiros PartidaTabuleiro[]
 
   @@map("partida")
 }
@@ -574,7 +583,7 @@ model Regulamento {
 model Equipe {
   id           Int        @id @default(autoincrement())
   delegacaoId  Int        @map("delegacao_id")
-  delegacao    Delegacao  @relation(fields: [delegacaoId], references: [id])
+  delegacao    Delegacao  @relation(fields: [delegacaoId], references: [id], onDelete: Cascade)
   nome         String
   naipe        Naipe
   modalidadeId Int        @map("modalidade_id")
@@ -600,14 +609,15 @@ model Equipe {
 
 // Um atleta pode estar em várias equipes, mas só em UMA por modalidade.
 model EquipeAtleta {
-  atletaId     Int     @map("atleta_id")
-  equipeId     Int     @map("equipe_id")
-  modalidadeId Int     @map("modalidade_id") // repete a modalidade da equipe, de propósito
-  pesoKg       Decimal? @map("peso_kg") @db.Decimal(5, 2) // só lutas: informado na inscrição
-  pesoConfirmado Boolean @default(false) @map("peso_confirmado") // Staff confirma na pesagem oficial
-  faixa          String? // só lutas com categoria por faixa: informada na inscrição (Staff pode corrigir na pesagem)
-  atleta       Usuario @relation(fields: [atletaId], references: [id], onDelete: Cascade)
-  equipe       Equipe  @relation(fields: [equipeId, modalidadeId], references: [id, modalidadeId], onDelete: Cascade)
+  atletaId        Int     @map("atleta_id")
+  equipeId        Int     @map("equipe_id")
+  modalidadeId    Int     @map("modalidade_id") // repete a modalidade da equipe, de propósito
+  pesoKg          Decimal? @map("peso_kg") @db.Decimal(5, 2) // só lutas: informado na inscrição
+  pesoConfirmado  Boolean @default(false) @map("peso_confirmado") // Staff confirma na pesagem oficial
+  faixa           String? // só lutas com categoria por faixa: informada na inscrição (Staff pode corrigir na pesagem)
+  tabuleiro        Int? // ordem de escalação no xadrez por equipes (RN295)
+  atleta          Usuario @relation(fields: [atletaId], references: [id], onDelete: Cascade)
+  equipe          Equipe  @relation(fields: [equipeId, modalidadeId], references: [id, modalidadeId], onDelete: Cascade)
 
   @@id([atletaId, equipeId])
   @@unique([atletaId, modalidadeId])
@@ -805,4 +815,15 @@ model RecursoDisputa {
 
   @@unique([disputaId, equipeId])
   @@map("recurso_disputa")
+}
+model PartidaTabuleiro {
+  partidaId Int     @map("partida_id")
+  tabuleiro Int
+  atletaAId Int?    @map("atleta_a_id")
+  atletaBId Int?    @map("atleta_b_id")
+  resultado String? // "A", "B" ou "EMPATE" (RN296)
+  partida   Partida @relation(fields: [partidaId], references: [disputaId], onDelete: Cascade)
+
+  @@id([partidaId, tabuleiro])
+  @@map("partida_tabuleiro")
 }

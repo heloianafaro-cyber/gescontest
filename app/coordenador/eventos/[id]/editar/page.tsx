@@ -30,6 +30,7 @@ export default async function EditarEvento({ params }: { params: Promise<{ id: s
   const links: (readonly [string, string])[] = [
     ["coordenadores", "Gerenciar coordenadores"],
     ["modalidades", "Modalidades"],
+    ["delegacoes", "Delegações"],
     ["regulamentos", "Regulamentos"],
     ["conferencia", "Conferência"],
     ["listas", "Listas de atletas"],

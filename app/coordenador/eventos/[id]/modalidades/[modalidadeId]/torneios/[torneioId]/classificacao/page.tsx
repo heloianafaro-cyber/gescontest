@@ -75,6 +75,11 @@ export default async function Classificacao({
                     <th className="pr-2" title="Buchholz sem o pior resultado">Buch.-1</th>
                     <th className="pr-2" title="Sonneborn-Berger">S-B</th>
                   </>
+                ) : t.tabuleiros != null ? (
+                  <>
+                    <th className="pr-2" title="Pontos de tabuleiro a favor">Tab. +</th>
+                    <th className="pr-2" title="Pontos de tabuleiro contra">Tab. -</th>
+                  </>
                 ) : (
                   <>
                     <th className="pr-2">+</th>
@@ -102,6 +107,11 @@ export default async function Classificacao({
                       <td className="pr-2">{pontosTexto(l.buchholz, "MENTE")}</td>
                       <td className="pr-2">{pontosTexto(l.buchholzCorte1, "MENTE")}</td>
                       <td className="pr-2">{(l.sonneborn / 2).toLocaleString("pt-BR")}</td>
+                    </>
+                  ) : t.tabuleiros != null ? (
+                    <>
+                      <td className="pr-2">{pontosTexto(l.pro, "MENTE")}</td>
+                      <td className="pr-2">{pontosTexto(l.contra, "MENTE")}</td>
                     </>
                   ) : (
                     <>

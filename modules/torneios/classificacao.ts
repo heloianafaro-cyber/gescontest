@@ -28,7 +28,14 @@ export type JogoClass = {
   pontosSetA: number; // soma dos pontos de todos os sets (só no formato por sets)
   pontosSetB: number;
 };
-export type ConfigClass = { pontosVit: number; pontosEmp: number; pontosDer: number; criterios: string[] };
+export type ConfigClass = {
+  pontosVit: number;
+  pontosEmp: number;
+  pontosDer: number;
+  criterios: string[];
+  // RN297 (xadrez por equipes): true = a classificação começa pelos pontos de tabuleiro, não pelos de confronto.
+  primarioTabuleiro?: boolean;
+};
 
 export type Linha = {
   equipeId: number;
@@ -116,6 +123,7 @@ export function classificar(equipes: EquipeClass[], jogos: JogoClass[], cfg: Con
 
   const valorDoCriterio = (codigo: string, bloco: Linha[]): ((l: Linha) => number) | null => {
     switch (codigo) {
+      case "PONTOS": return (l) => l.pontos;
       case "VITORIAS": return (l) => l.vitorias;
       case "BUCHHOLZ": return (l) => l.buchholz;
       case "BUCHHOLZ_CORTE1": return (l) => l.buchholzCorte1;
@@ -139,7 +147,7 @@ export function classificar(equipes: EquipeClass[], jogos: JogoClass[], cfg: Con
   };
 
   // Começa pelos pontos; cada critério desfaz os empates que sobraram, na ordem configurada.
-  let blocos: Linha[][] = dividir([...base.values()], (l) => l.pontos);
+  let blocos: Linha[][] = dividir([...base.values()], (l) => (cfg.primarioTabuleiro ? l.pontosPro : l.pontos));
   for (const codigo of cfg.criterios) {
     blocos = blocos.flatMap((b) => {
       if (b.length < 2) return [b];

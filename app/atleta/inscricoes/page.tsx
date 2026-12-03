@@ -14,7 +14,7 @@ export default async function MinhasInscricoes() {
 
   const atleta = await prisma.usuario.findUnique({
     where: { id: atletaId },
-    select: { delegacaoId: true, fichaStatus: true },
+    select: { delegacaoId: true, fichaStatus: true, delegacao: { select: { eventoId: true } } },
   });
 
   if (!atleta?.delegacaoId) {
@@ -28,8 +28,20 @@ export default async function MinhasInscricoes() {
     );
   }
 
+  // RN299: a delegação pertence a um evento; o atleta só vê e se inscreve nesse evento.
+  if (!atleta.delegacao?.eventoId) {
+    return (
+      <main className="space-y-3 p-8">
+        <h1 className="text-xl font-semibold">Minhas inscrições</h1>
+        <p>Sua delegação ainda não está ligada a um evento. Fale com o coordenador.</p>
+        <div><Link href="/atleta" className="text-sm underline">Voltar</Link></div>
+      </main>
+    );
+  }
+
   const [eventos, vinculos] = await Promise.all([
     prisma.evento.findMany({
+      where: { id: atleta.delegacao.eventoId },
       orderBy: { dataInicio: "desc" },
       include: {
         modalidades: {

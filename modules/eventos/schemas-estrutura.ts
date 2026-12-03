@@ -174,6 +174,8 @@ export const torneioSchema = z.object({
   absoluto: z.preprocess((v) => v === "on" || v === "true", z.boolean()),
   turnos: inteiroOpcional("Turnos"),
   rodadasSuico: inteiroOpcional("Rodadas do suíço"),
+  tabuleiros: inteiroOpcional("Número de tabuleiros"),
+  criterioPrincipal: textoOpcional,
   variante: textoOpcional,
   terceiroLugar: textoOpcional,
   jogosPorSerie: inteiroOpcional("Jogos por confronto"),

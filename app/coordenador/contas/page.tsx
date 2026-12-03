@@ -8,14 +8,19 @@ import { FormRedefinir } from "@/components/form-redefinir";
 export const instant = false;
 
 export default async function Contas() {
-  await exigirPerfil("PROF");
+  const sessao = await exigirPerfil("PROF");
 
   const [staff, chefes, delegacoes] = await Promise.all([
     prisma.usuario.findMany({ where: { tipo: "STAFF" }, orderBy: { nome: "asc" } }),
-    prisma.usuario.findMany({ where: { tipo: "TECNICO" }, orderBy: { nome: "asc" }, include: { delegacao: true } }),
-    prisma.delegacao.findMany({ orderBy: { nome: "asc" } }),
+    prisma.usuario.findMany({ where: { tipo: "TECNICO" }, orderBy: { nome: "asc" }, include: { delegacao: { include: { evento: { select: { nome: true } } } } } }),
+    // RN299: só delegações dos eventos que este coordenador coordena.
+    prisma.delegacao.findMany({
+      where: { evento: { coordenadores: { some: { usuarioId: Number(sessao.user.id) } } } },
+      orderBy: [{ eventoId: "asc" }, { nome: "asc" }],
+      include: { evento: { select: { nome: true } } },
+    }),
   ]);
-  const opcoes = delegacoes.map((d) => ({ id: d.id, nome: d.nome }));
+  const opcoes = delegacoes.map((d) => ({ id: d.id, nome: `${d.nome} — ${d.evento?.nome ?? "sem evento"}` }));
 
   return (
     <main className="space-y-8 p-8">
@@ -51,7 +56,7 @@ export default async function Contas() {
             <li key={u.id} className="space-y-1 rounded-lg border p-4">
               <p className="font-medium">{u.nome}</p>
               <p className="text-sm">
-                {u.email} · {u.delegacao?.nome ?? "sem delegação"}
+                {u.email} · {u.delegacao ? `${u.delegacao.nome} — ${u.delegacao.evento?.nome ?? "sem evento"}` : "sem delegação"}
                 {u.precisaTrocarSenha && " · ainda não trocou a senha provisória"}
               </p>
               <FormRedefinir acao={redefinirSenha} usuarioId={u.id} />
@@ -61,7 +66,7 @@ export default async function Contas() {
         <h3 className="text-sm font-medium">Novo chefe de delegação</h3>
         {opcoes.length === 0 ? (
           <p className="text-sm">
-            Cadastre antes uma delegação em{" "}
+            Cadastre antes uma delegação dentro de um dos seus eventos, em{" "}
             <Link href="/coordenador/delegacoes" className="underline">Delegações</Link>.
           </p>
         ) : (

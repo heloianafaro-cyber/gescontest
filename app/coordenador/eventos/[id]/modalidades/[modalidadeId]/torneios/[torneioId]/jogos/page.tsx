@@ -192,9 +192,9 @@ export default async function Jogos({
                   {vaga(d.partida?.equipeA, d.partida?.origemAId, d.partida?.origemPerdedor, d.partida?.origemGrupoA, d.partida?.origemPosA, d.partida?.origemMelhorA)}{" "}
                   <span className="text-muted-foreground">x</span>{" "}
                   {vaga(d.partida?.equipeB, d.partida?.origemBId, d.partida?.origemPerdedor, d.partida?.origemGrupoB, d.partida?.origemPosB, d.partida?.origemMelhorB)}
-                  {resumoResultado(torneio.modalidade.formatoPlacar, d.status, d.partida, d.partida?.equipeA?.nome, d.partida?.equipeB?.nome) && (
+                  {resumoResultado(torneio.modalidade.formatoPlacar === "MENTE" && torneio.tabuleiros != null ? "MENTE_EQUIPES" : torneio.modalidade.formatoPlacar, d.status, d.partida, d.partida?.equipeA?.nome, d.partida?.equipeB?.nome) && (
                     <span className="ml-2 font-medium">
-                      {resumoResultado(torneio.modalidade.formatoPlacar, d.status, d.partida, d.partida?.equipeA?.nome, d.partida?.equipeB?.nome)}
+                      {resumoResultado(torneio.modalidade.formatoPlacar === "MENTE" && torneio.tabuleiros != null ? "MENTE_EQUIPES" : torneio.modalidade.formatoPlacar, d.status, d.partida, d.partida?.equipeA?.nome, d.partida?.equipeB?.nome)}
                     </span>
                   )}
                   {d.status !== "AGENDADA" && (

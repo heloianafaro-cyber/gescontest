@@ -17,7 +17,7 @@ export type TabelaBol = {
   torneio: string;
   grupo: string | null;
   categoria?: Categoria;
-  linhas: { pos: number; equipe: string; p: number | string; j: number; v: number; e: number; d: number; pro: number; contra: number; saldo: number }[];
+  linhas: { pos: number; equipe: string; p: number | string; j: number; v: number; e: number; d: number; pro: number; contra: number; saldo: number; tabA?: string; tabC?: string }[];
 };
 export type PodioBol = { modalidade: string; torneio: string; categoria?: Categoria; colocacoes: { posicao: number; equipe: string }[] };
 // RN288: prova de marca no boletim, com o horário da janela do torneio (quando houver) e as marcas lançadas.

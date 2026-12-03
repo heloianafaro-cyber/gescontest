@@ -20,7 +20,7 @@ export default async function ConferenciaDoChefe({
 
   const chefe = await prisma.usuario.findUnique({
     where: { id: Number(sessao.user.id) },
-    select: { delegacaoId: true, delegacao: { select: { nome: true } } },
+    select: { delegacaoId: true, delegacao: { select: { nome: true, eventoId: true } } },
   });
 
   if (!chefe?.delegacaoId) {
@@ -35,7 +35,7 @@ export default async function ConferenciaDoChefe({
 
   // Só eventos que têm conferência configurada (RN191).
   const eventos = await prisma.evento.findMany({
-    where: { conferenciaInicio: { not: null } },
+    where: { id: chefe.delegacao?.eventoId ?? -1, conferenciaInicio: { not: null } }, // RN299: só o evento da delegação
     orderBy: { dataInicio: "desc" },
   });
 

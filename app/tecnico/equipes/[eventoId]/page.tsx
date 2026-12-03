@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { exigirPerfil } from "@/modules/usuarios/sessao";
 import { situacaoInscricao } from "@/modules/eventos/inscricoes";
 import { criarEquipe, excluirEquipe, definirResponsaveis } from "@/modules/equipes/acoes";
+import { salvarOrdemTabuleiros } from "@/modules/equipes/acoes-tabuleiros";
 import { FormEquipe } from "@/components/form-equipe";
 import { BotaoConfirmar } from "@/components/botao-confirmar";
 import { Button } from "@/components/ui/button";
@@ -12,7 +13,14 @@ export const instant = false;
 
 const rotuloNaipe = { MASCULINO: "Masculino", FEMININO: "Feminino", MISTO: "Misto" } as const;
 
-export default async function EquipesDoEvento({ params }: { params: Promise<{ eventoId: string }> }) {
+export default async function EquipesDoEvento({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ eventoId: string }>;
+  searchParams: Promise<{ ok?: string; erro?: string }>;
+}) {
+  const aviso = await searchParams;
   const sessao = await exigirPerfil("TECNICO");
   const { eventoId: texto } = await params;
   const eventoId = Number(texto);
@@ -32,16 +40,24 @@ export default async function EquipesDoEvento({ params }: { params: Promise<{ ev
     );
   }
 
+  // RN299: a delegação pertence a um único evento; o chefe só vê as equipes dele.
+  if (chefe.delegacao?.eventoId !== eventoId) notFound();
+
   const evento = await prisma.evento.findUnique({
     where: { id: eventoId },
     include: {
       modalidades: {
         orderBy: { nome: "asc" },
         include: {
+          torneios: { select: { tabuleiros: true } },
           equipes: {
             where: { delegacaoId: chefe.delegacaoId },
             orderBy: { nome: "asc" },
-            include: { auxiliares: { select: { auxiliarId: true } }, _count: { select: { atletas: true } } },
+            include: {
+              auxiliares: { select: { auxiliarId: true } },
+              _count: { select: { atletas: true } },
+              atletas: { select: { atletaId: true, tabuleiro: true, atleta: { select: { nome: true } } } },
+            },
           },
         },
       },
@@ -67,8 +83,11 @@ export default async function EquipesDoEvento({ params }: { params: Promise<{ ev
         <p className="text-sm text-muted-foreground">
           {situacao.aberta ? "Inscrições abertas." : situacao.motivo}
         </p>
-        <Link href="/tecnico/equipes" className="text-sm underline">Voltar</Link>
+        <Link href="/tecnico" className="text-sm underline">Voltar</Link>
       </div>
+
+      {aviso.ok && <p className="text-sm text-green-700">{aviso.ok}</p>}
+      {aviso.erro && <p className="text-sm text-red-600">{aviso.erro}</p>}
 
       {coletivas.length === 0 && <p>Este evento não tem modalidades coletivas.</p>}
 
@@ -93,6 +112,46 @@ export default async function EquipesDoEvento({ params }: { params: Promise<{ ev
                       {rotuloNaipe[eq.naipe]} · {eq._count.atletas} atletas
                     </p>
                   </div>
+
+                  {m.formatoPlacar === "MENTE" && (() => {
+                    // RN295: ordem dos tabuleiros do xadrez (damas, dominó) por equipes; 1 = primeiro tabuleiro, em branco = reserva.
+                    const precisa = Math.max(0, ...m.torneios.map((t) => t.tabuleiros ?? 0));
+                    const escalados = eq.atletas.filter((a) => a.tabuleiro !== null).length;
+                    return (
+                      <form action={salvarOrdemTabuleiros.bind(null, eq.id)} className="space-y-2 rounded-lg border border-dashed p-3">
+                        <p className="text-sm font-medium">Tabuleiros</p>
+                        <p className="text-xs text-muted-foreground">
+                          Dê a cada atleta o número do tabuleiro em que joga (1 = primeiro). Deixe em branco quem fica de reserva.
+                          O Staff pode trocar a escalação em um confronto específico.
+                        </p>
+                        {precisa > 0 && (
+                          <p className={escalados < precisa ? "text-sm font-medium text-amber-700" : "text-sm text-muted-foreground"}>
+                            {escalados < precisa ? "⚠ " : ""}Tabuleiros do torneio: {precisa}. Escalados: {escalados}.
+                          </p>
+                        )}
+                        {eq.atletas.length === 0 && <p className="text-sm">A equipe ainda não tem atletas.</p>}
+                        <ul className="space-y-1">
+                          {[...eq.atletas]
+                            .sort((a, b) => (a.tabuleiro ?? 99) - (b.tabuleiro ?? 99) || a.atleta.nome.localeCompare(b.atleta.nome, "pt-BR"))
+                            .map((a) => (
+                              <li key={a.atletaId} className="flex items-center justify-between gap-3 text-sm">
+                                <span>{a.atleta.nome}</span>
+                                <input
+                                  type="number"
+                                  name={`t:${a.atletaId}`}
+                                  min={1}
+                                  max={10}
+                                  defaultValue={a.tabuleiro ?? ""}
+                                  aria-label={`Tabuleiro de ${a.atleta.nome}`}
+                                  className="w-20 rounded-md border bg-background px-2 py-1"
+                                />
+                              </li>
+                            ))}
+                        </ul>
+                        {eq.atletas.length > 0 && <Button type="submit" size="sm" variant="outline">Salvar ordem</Button>}
+                      </form>
+                    );
+                  })()}
 
                   <form action={definirResponsaveis} className="space-y-2">
                     <input type="hidden" name="equipeId" value={eq.id} />

@@ -4,6 +4,7 @@ import type { EstadoForm } from "@/modules/eventos/acoes";
 import { carregarJogo, FORMAS_LUTA } from "@/modules/torneios/avanco";
 import { FormResultado } from "@/components/form-resultado";
 import { termos } from "@/modules/torneios/exibicao";
+import { prisma } from "@/lib/prisma";
 
 type Props = {
   disputaId: number;
@@ -54,6 +55,32 @@ export async function PaginaResultado({ disputaId, eventoId, papel, voltar, acao
   });
   if (d.motivoAnulacao) inicial.motivo = d.motivoAnulacao;
 
+  // Xadrez por equipes (RN294-RN296): atletas de cada equipe e escalação padrão (ou o que já foi gravado).
+  const porEquipes = modalidade.formatoPlacar === "MENTE" && t.tabuleiros != null && t.tabuleiros >= 2;
+  let atletasA: { id: number; nome: string }[] = [];
+  let atletasB: { id: number; nome: string }[] = [];
+  if (porEquipes && p.equipeAId && p.equipeBId) {
+    const doLado = async (equipeId: number) =>
+      (
+        await prisma.equipeAtleta.findMany({
+          where: { equipeId },
+          select: { atletaId: true, tabuleiro: true, atleta: { select: { nome: true } } },
+        })
+      ).sort((x, y) => (x.tabuleiro ?? 999) - (y.tabuleiro ?? 999) || x.atleta.nome.localeCompare(y.atleta.nome));
+    const [la, lb] = await Promise.all([doLado(p.equipeAId), doLado(p.equipeBId)]);
+    atletasA = la.map((x) => ({ id: x.atletaId, nome: x.atleta.nome }));
+    atletasB = lb.map((x) => ({ id: x.atletaId, nome: x.atleta.nome }));
+    const salvos = new Map(p.tabuleiros.map((x) => [x.tabuleiro, x]));
+    for (let n = 1; n <= (t.tabuleiros as number); n++) {
+      const sv = salvos.get(n);
+      const ea = sv ? sv.atletaAId : (la.find((x) => x.tabuleiro === n)?.atletaId ?? null);
+      const eb = sv ? sv.atletaBId : (lb.find((x) => x.tabuleiro === n)?.atletaId ?? null);
+      if (ea) inicial[`tab${n}A`] = String(ea);
+      if (eb) inicial[`tab${n}B`] = String(eb);
+      if (sv?.resultado) inicial[`tab${n}Res`] = sv.resultado;
+    }
+  }
+
   const equipesDefinidas = p.equipeA && p.equipeB;
   const tm = termos(modalidade.formatoPlacar);
 
@@ -94,6 +121,9 @@ export async function PaginaResultado({ disputaId, eventoId, papel, voltar, acao
           podeAnular={papel === "COORDENADOR"}
           inicial={inicial}
           termo={tm.jogo}
+          tabuleiros={porEquipes ? t.tabuleiros : null}
+          atletasA={atletasA}
+          atletasB={atletasB}
         />
       )}
 

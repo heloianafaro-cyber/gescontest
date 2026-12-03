@@ -64,7 +64,7 @@ export default async function JogosDoEvento({
             {t.disputas.map((d) => {
               const p = d.partida;
               const tm = termos(t.modalidade.formatoPlacar);
-              const resumo = resumoResultado(t.modalidade.formatoPlacar, d.status, p, p?.equipeA?.nome, p?.equipeB?.nome);
+              const resumo = resumoResultado(t.modalidade.formatoPlacar === "MENTE" && t.tabuleiros != null ? "MENTE_EQUIPES" : t.modalidade.formatoPlacar, d.status, p, p?.equipeA?.nome, p?.equipeB?.nome);
               const pronto = p?.equipeAId && p?.equipeBId && d.status !== "CANCELADA";
               return (
                 <li key={d.id} className="flex items-center justify-between rounded-lg border p-2 text-sm">

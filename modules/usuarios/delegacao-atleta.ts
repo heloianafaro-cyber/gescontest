@@ -21,6 +21,7 @@ export async function escolherDelegacao(
 
   const delegacao = await prisma.delegacao.findUnique({ where: { id: delegacaoId } });
   if (!delegacao) return { erro: "Delegação não encontrada." };
+  if (!delegacao.eventoId) return { erro: "Esta delegação ainda não está ligada a um evento. Fale com o coordenador." };
 
   const atletaId = Number(sessao.user.id);
 

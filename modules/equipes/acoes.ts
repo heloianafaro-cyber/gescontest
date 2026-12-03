@@ -43,6 +43,12 @@ export async function criarEquipe(
     return { erro: "Em modalidade individual a equipe é criada na inscrição do atleta.", valores };
   }
 
+  // RN299: o chefe só cria equipes no evento da própria delegação.
+  const minha = await prisma.delegacao.findUnique({ where: { id: chefe.delegacaoId }, select: { eventoId: true } });
+  if (minha?.eventoId !== modalidade.eventoId) {
+    return { erro: "Esta modalidade é de outro evento: sua delegação participa de um evento diferente.", valores };
+  }
+
   const prazo = situacaoInscricao(modalidade.evento);
   if (!prazo.aberta) return { erro: prazo.motivo, valores };
 

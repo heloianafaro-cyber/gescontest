@@ -121,7 +121,9 @@ export function BoletimConteudo({ c }: { c: ConteudoBoletim }) {
             {g.tabelas.length > 0 && (
               <section className="space-y-4">
                 <h3 className="text-base font-semibold">Classificação</h3>
-                {g.tabelas.map((t, i) => (
+                {g.tabelas.map((t, i) => {
+                  const porEquipes = t.linhas[0]?.tabA !== undefined;
+                  return (
                   <div key={i} className="space-y-1">
                     <p className="text-sm font-semibold">
                       {t.modalidade} · {t.torneio}
@@ -131,9 +133,10 @@ export function BoletimConteudo({ c }: { c: ConteudoBoletim }) {
                       <table className="w-full min-w-[26rem] text-sm">
                         <thead>
                           <tr className="border-b text-left text-muted-foreground">
-                            <th className="pr-2">#</th><th className="pr-2">{mente ? "Jogador(a)" : "Equipe"}</th><th className="pr-2">P</th><th className="pr-2">J</th>
+                            <th className="pr-2">#</th><th className="pr-2">{mente && !porEquipes ? "Jogador(a)" : "Equipe"}</th><th className="pr-2">P</th><th className="pr-2">J</th>
                             <th className="pr-2">V</th><th className="pr-2">E</th><th className="pr-2">D</th>
                             {!mente && (<><th className="pr-2">+</th><th className="pr-2">-</th><th className="pr-2">Saldo</th></>)}
+                            {porEquipes && (<><th className="pr-2" title="Pontos de tabuleiro a favor">Tab. +</th><th className="pr-2" title="Pontos de tabuleiro contra">Tab. -</th></>)}
                           </tr>
                         </thead>
                         <tbody>
@@ -143,13 +146,15 @@ export function BoletimConteudo({ c }: { c: ConteudoBoletim }) {
                               <td className="pr-2">{l.j}</td><td className="pr-2">{l.v}</td><td className="pr-2">{l.e}</td>
                               <td className="pr-2">{l.d}</td>
                               {!mente && (<><td className="pr-2">{l.pro}</td><td className="pr-2">{l.contra}</td><td className="pr-2">{l.saldo}</td></>)}
+                              {porEquipes && (<><td className="pr-2">{l.tabA}</td><td className="pr-2">{l.tabC}</td></>)}
                             </tr>
                           ))}
                         </tbody>
                       </table>
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </section>
             )}
 

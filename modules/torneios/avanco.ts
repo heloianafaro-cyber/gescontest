@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { interpretarResultado, type EntradaResultado, type Lado } from "./resultado";
 import { planejarVagas } from "./vagas";
 import { preencherClassificados } from "./classificacao-db";
+import { interpretarTabuleiros, type LinhaTabuleiro, type ResultadoTabuleiro } from "./tabuleiros";
 
 // Lógica de servidor do registro de resultados (RN181-RN184). Não é "use server": só é chamada pelas ações.
 
@@ -25,6 +26,7 @@ async function zerarResultado(tx: Tx, disputaId: number) {
     data: { placarA: null, placarB: null, vencedorId: null, formaVitoria: null, woEquipeId: null, decididoPor: null, penaltisA: null, penaltisB: null },
   });
   await tx.setPartida.deleteMany({ where: { partidaId: disputaId } });
+  await tx.partidaTabuleiro.deleteMany({ where: { partidaId: disputaId } }); // xadrez por equipes (RN296)
   await tx.disputa.update({ where: { id: disputaId }, data: { status: "AGENDADA", motivoAnulacao: null } });
 }
 
@@ -96,6 +98,7 @@ export async function carregarJogo(disputaId: number) {
           equipeA: { select: { id: true, nome: true } },
           equipeB: { select: { id: true, nome: true } },
           sets: { orderBy: { numero: "asc" } },
+          tabuleiros: { orderBy: { tabuleiro: "asc" } },
         },
       },
       torneio: { include: { modalidade: true } },
@@ -178,6 +181,7 @@ export async function aplicarAcao(disputaId: number, papel: Papel, formData: For
         },
       });
       await tx.setPartida.deleteMany({ where: { partidaId: d.id } });
+      await tx.partidaTabuleiro.deleteMany({ where: { partidaId: d.id } });
       await tx.disputa.update({ where: { id: d.id }, data: { status: "AGENDADA", motivoAnulacao: null } });
       await sincronizarTorneio(tx, t.id);
     });
@@ -218,16 +222,51 @@ export async function aplicarAcao(disputaId: number, papel: Papel, formData: For
   // RN272: esportes da mente: vitória de A = 1x0, empate = 0x0, vitória de B = 0x1.
   const mente = t.modalidade.formatoPlacar === "MENTE";
   const resultadoMente = String(formData.get("resultadoMente") ?? "");
-  const placarMente: [number | null, number | null] =
+  let placarMente: [number | null, number | null] =
     resultadoMente === "A" ? [1, 0] : resultadoMente === "B" ? [0, 1] : resultadoMente === "EMPATE" ? [0, 0] : [null, null];
+
+  // RN294-RN296: xadrez por equipes. O resultado vem tabuleiro a tabuleiro; o placar guarda os pontos de tabuleiro em meios-pontos.
+  const totalTab = t.tabuleiros ?? 0;
+  const porEquipes = mente && totalTab >= 2;
+  let linhasTab: LinhaTabuleiro[] = [];
+  if (porEquipes) {
+    const id = (v: FormDataEntryValue | null) => {
+      const n = numero(v);
+      return n !== null && Number.isInteger(n) && n > 0 ? n : null;
+    };
+    for (let n = 1; n <= totalTab; n++) {
+      const res = String(formData.get(`tab${n}Res`) ?? "");
+      linhasTab.push({
+        tabuleiro: n,
+        resultado: res === "A" || res === "B" || res === "EMPATE" ? (res as ResultadoTabuleiro) : null,
+        atletaAId: id(formData.get(`tab${n}A`)),
+        atletaBId: id(formData.get(`tab${n}B`)),
+      });
+    }
+    if (acao === "encerrar") {
+      const rt = interpretarTabuleiros(totalTab, linhasTab);
+      if ("erro" in rt) return { erro: rt.erro };
+      // Os atletas escalados precisam ser da equipe do lado correspondente.
+      const doLado = async (equipeId: number) =>
+        new Set((await prisma.equipeAtleta.findMany({ where: { equipeId }, select: { atletaId: true } })).map((x) => x.atletaId));
+      const [daA, daB] = await Promise.all([doLado(p.equipeAId), doLado(p.equipeBId)]);
+      for (const l of rt.linhas) {
+        if ((l.atletaAId !== null && !daA.has(l.atletaAId)) || (l.atletaBId !== null && !daB.has(l.atletaBId))) {
+          return { erro: `Tabuleiro ${l.tabuleiro}: o atleta escolhido não pertence à equipe.` };
+        }
+      }
+      linhasTab = rt.linhas;
+      placarMente = [rt.placarA, rt.placarB];
+    }
+  }
   const entrada: EntradaResultado = {
     formato: t.modalidade.formatoPlacar,
     mataMata,
     acao,
     setsParaVencer: t.setsParaVencer,
     desempate: t.modalidade.desempateMataMata,
-    woPlacarVencedor: t.woPlacarVencedor,
-    woPlacarPerdedor: t.woPlacarPerdedor,
+    woPlacarVencedor: porEquipes ? totalTab * 2 : t.woPlacarVencedor, // W.O. por equipes: vence todos os tabuleiros
+    woPlacarPerdedor: porEquipes ? 0 : t.woPlacarPerdedor,
     placarA: mente ? placarMente[0] : numero(formData.get("placarA")),
     placarB: mente ? placarMente[1] : numero(formData.get("placarB")),
     sets,
@@ -259,6 +298,18 @@ export async function aplicarAcao(disputaId: number, papel: Papel, formData: For
       },
     });
     await tx.setPartida.deleteMany({ where: { partidaId: d.id } });
+    await tx.partidaTabuleiro.deleteMany({ where: { partidaId: d.id } });
+    if (porEquipes && acao === "encerrar") {
+      await tx.partidaTabuleiro.createMany({
+        data: linhasTab.map((l) => ({
+          partidaId: d.id,
+          tabuleiro: l.tabuleiro,
+          atletaAId: l.atletaAId,
+          atletaBId: l.atletaBId,
+          resultado: l.resultado,
+        })),
+      });
+    }
     if (v.sets.length > 0) {
       await tx.setPartida.createMany({
         data: v.sets.map((s, i) => ({ partidaId: d.id, numero: i + 1, pontosA: s.a, pontosB: s.b })),

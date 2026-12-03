@@ -23,7 +23,17 @@ type Props = {
   podeAnular: boolean;
   inicial: Record<string, string>; // valores já gravados (para corrigir)
   termo: string; // "jogo" ou "combate"
+  // Xadrez por equipes (RN294-RN296): número de tabuleiros e atletas de cada equipe (só Staff/coordenador veem os nomes).
+  tabuleiros?: number | null;
+  atletasA?: { id: number; nome: string }[];
+  atletasB?: { id: number; nome: string }[];
 };
+
+// Meios-pontos em texto (5 → 2½).
+function meios(n: number) {
+  if (n % 2 === 0) return String(n / 2);
+  return n < 2 ? "½" : `${Math.floor(n / 2)}½`;
+}
 
 export function FormResultado(p: Props) {
   const [estado, enviar, pendente] = useActionState(p.acao, { erro: "" } as EstadoForm);
@@ -35,11 +45,83 @@ export function FormResultado(p: Props) {
   // Esportes da mente: o resultado já gravado vira a opção marcada (1x0, 0x0 ou 0x1).
   const pa = v("placarA");
   const pb = v("placarB");
+  const porEquipes = p.formato === "MENTE" && !!p.tabuleiros && p.tabuleiros >= 2;
+  const totalTab = porEquipes ? (p.tabuleiros as number) : 0;
+  const [resTab, setResTab] = useState<string[]>(() =>
+    Array.from({ length: totalTab }, (_, i) => v(`tab${i + 1}Res`))
+  );
+  const somaA = resTab.reduce((s, r) => s + (r === "A" ? 2 : r === "EMPATE" ? 1 : 0), 0);
+  const somaB = resTab.reduce((s, r) => s + (r === "B" ? 2 : r === "EMPATE" ? 1 : 0), 0);
+  const faltam = resTab.filter((r) => !r).length;
   const mente = !pa && !pb && !fechado ? "" : Number(pa) > Number(pb) ? "A" : Number(pb) > Number(pa) ? "B" : fechado ? "EMPATE" : "";
 
   return (
     <form action={enviar} className="max-w-lg space-y-5">
-      {p.formato === "MENTE" && (
+      {porEquipes && (
+        <div className="space-y-3">
+          <p className="text-sm font-medium">Resultado por tabuleiro</p>
+          <p className="text-xs text-muted-foreground">
+            Os atletas já vêm da escalação das equipes; troque se algum jogou em outro tabuleiro neste confronto.
+          </p>
+          {Array.from({ length: totalTab }, (_, i) => i + 1).map((n) => (
+            <div key={n} className="space-y-2 rounded-lg border p-3">
+              <p className="text-sm font-medium">Tabuleiro {n}</p>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <div className="space-y-1">
+                  <Label htmlFor={`tab${n}A`}>{p.equipeA}</Label>
+                  <select id={`tab${n}A`} name={`tab${n}A`} className={estiloSelect} defaultValue={v(`tab${n}A`)}>
+                    <option value="">— (não informado)</option>
+                    {(p.atletasA ?? []).map((a) => (
+                      <option key={a.id} value={a.id}>{a.nome}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor={`tab${n}B`}>{p.equipeB}</Label>
+                  <select id={`tab${n}B`} name={`tab${n}B`} className={estiloSelect} defaultValue={v(`tab${n}B`)}>
+                    <option value="">— (não informado)</option>
+                    {(p.atletasB ?? []).map((a) => (
+                      <option key={a.id} value={a.id}>{a.nome}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor={`tab${n}Res`}>Resultado</Label>
+                <select
+                  id={`tab${n}Res`}
+                  name={`tab${n}Res`}
+                  className={estiloSelect}
+                  value={resTab[n - 1] ?? ""}
+                  onChange={(e) => setResTab((r) => r.map((x, k) => (k === n - 1 ? e.target.value : x)))}
+                >
+                  <option value="">Escolha...</option>
+                  <option value="A">Vitória de {p.equipeA} (1 – 0)</option>
+                  <option value="EMPATE">Empate (½ – ½)</option>
+                  <option value="B">Vitória de {p.equipeB} (0 – 1)</option>
+                </select>
+              </div>
+            </div>
+          ))}
+          <p className="text-sm">
+            Placar do confronto: <strong>{p.equipeA} {meios(somaA)} – {meios(somaB)} {p.equipeB}</strong>
+            {faltam > 0 && <span className="text-muted-foreground"> ({faltam} tabuleiro(s) sem resultado)</span>}
+          </p>
+          {p.mataMata && (
+            <div className="space-y-1 rounded-lg border p-3">
+              <Label htmlFor="vencedorDesempate">Se terminar empatado: vencedor do desempate</Label>
+              <select id="vencedorDesempate" name="vencedorDesempate" className={estiloSelect} defaultValue={v("vencedorDesempate")}>
+                <option value="">—</option>
+                <option value="A">{p.equipeA}</option>
+                <option value="B">{p.equipeB}</option>
+              </select>
+              <p className="text-xs text-muted-foreground">No mata-mata não há empate: o coordenador ou o Staff informa quem avança.</p>
+            </div>
+          )}
+        </div>
+      )}
+
+      {p.formato === "MENTE" && !porEquipes && (
         <div className="space-y-3">
           <p className="text-sm font-medium">Resultado da partida</p>
           <div className="space-y-2 text-sm">

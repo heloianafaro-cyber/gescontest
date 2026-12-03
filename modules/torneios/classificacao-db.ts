@@ -25,13 +25,21 @@ export async function tabelasDoTorneio(tx: Tx, torneioId: number) {
     (formato === "CORRIDO" || formato === "SETS" || formato === "LUTA" || formato === "MENTE");
   if (!temTabela) return { torneio: t, nomes, tabelas: [] as Tabela[], cfg: null };
 
-  const criterios =
-    t.sistemaDisputa === "SUICO"
+  // RN296-RN297: xadrez por equipes. Pontos de confronto 2/1/0 (guardados em meios-pontos: 4/2/0) e pontos de tabuleiro (meios-pontos).
+  const porEquipes = formato === "MENTE" && t.tabuleiros != null;
+  const principalTabuleiro = porEquipes && t.criterioPrincipal === "TABULEIRO";
+  const criterios = porEquipes
+    ? principalTabuleiro
+      ? ["PONTOS", "CONFRONTO_DIRETO"]
+      : ["PONTOS_PRO", "CONFRONTO_DIRETO"]
+    : t.sistemaDisputa === "SUICO"
       ? CRITERIOS_SUICO // RN279: no suíço a ordem é fixa
       : t.modalidade.criteriosDesempate.length > 0
       ? t.modalidade.criteriosDesempate
       : (CRITERIOS_PADRAO[formato === "SETS" ? "SETS" : formato === "MENTE" ? "MENTE" : "CORRIDO"] ?? []);
-  const cfg = { pontosVit: t.pontosVit, pontosEmp: t.pontosEmp, pontosDer: t.pontosDer, criterios };
+  const cfg = porEquipes
+    ? { pontosVit: 4, pontosEmp: 2, pontosDer: 0, criterios, primarioTabuleiro: principalTabuleiro }
+    : { pontosVit: t.pontosVit, pontosEmp: t.pontosEmp, pontosDer: t.pontosDer, criterios };
 
   const grupoDe = new Map(t.participantes.map((p) => [p.equipeId, p.grupo]));
   const grupos = t.sistemaDisputa === "MISTO"
@@ -65,8 +73,9 @@ export async function tabelasDoTorneio(tx: Tx, torneioId: number) {
         b: p.equipeBId,
         placarA,
         placarB,
-        pontosSetA: p.sets.reduce((s, x) => s + x.pontosA, 0),
-        pontosSetB: p.sets.reduce((s, x) => s + x.pontosB, 0),
+        // Por equipes, "pontos a favor" são os pontos de tabuleiro (usados no desempate e na tabela).
+        pontosSetA: porEquipes ? placarA : p.sets.reduce((s, x) => s + x.pontosA, 0),
+        pontosSetB: porEquipes ? placarB : p.sets.reduce((s, x) => s + x.pontosB, 0),
       });
     }
     // Suíço (RN276): quem não jogou numa rodada gerada ficou de folga e ganha o ponto da vitória.

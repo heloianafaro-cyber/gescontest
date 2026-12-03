@@ -143,6 +143,7 @@ export default async function Torneios({
           acao={criarTorneio.bind(null, eventoId, idModalidade)}
           rotuloBotao="Adicionar torneio"
           formato={modalidade.formatoPlacar}
+          porEquipes={modalidade.tipo === "COLETIVA"}
           config={{
             catPeso: modalidade.catPeso,
             catIdade: modalidade.catIdade,

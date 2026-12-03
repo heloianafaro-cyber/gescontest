@@ -33,6 +33,7 @@ export function escolherEventoAtual(eventos: EventoDatas[], hoje: string): numbe
 export type JogoResultado = {
   status: "AGENDADA" | "EM_ANDAMENTO" | "ENCERRADA" | "WO" | "CANCELADA" | "ANULADA";
   formato: "CORRIDO" | "SETS" | "MARCA" | "LUTA" | "MENTE" | null;
+  porEquipes?: boolean; // xadrez por equipes: placar em meios-pontos de tabuleiro (RN296)
   placarA: number | null;
   placarB: number | null;
   sets: { a: number; b: number }[];
@@ -64,6 +65,11 @@ export function textoResultado(j: JogoResultado): { principal: string; detalhe: 
   if (j.formato === "LUTA") {
     const forma = j.formaVitoria ? (FORMAS[j.formaVitoria] ?? j.formaVitoria) : "";
     return { principal: j.vencedorNome ? `Vitória de ${j.vencedorNome}` : "Encerrado", detalhe: forma };
+  }
+  if (j.formato === "MENTE" && j.porEquipes) {
+    const meios = (n: number) => (n % 2 === 0 ? String(n / 2) : n < 2 ? "½" : `${Math.floor(n / 2)}½`);
+    const empate = j.placarA === j.placarB;
+    return { principal: `${meios(j.placarA ?? 0)} – ${meios(j.placarB ?? 0)}`, detalhe: empate && j.vencedorNome ? `desempate: ${j.vencedorNome}` : "" };
   }
   if (j.formato === "MENTE") {
     const empate = j.placarA === j.placarB;

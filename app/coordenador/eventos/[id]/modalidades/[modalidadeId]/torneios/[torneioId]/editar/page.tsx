@@ -42,6 +42,8 @@ export default async function EditarTorneio({
     duracaoJogoMin: texto(t.duracaoJogoMin),
     intervaloJogosMin: texto(t.intervaloJogosMin),
     rodadasSuico: texto(t.rodadasSuico),
+    tabuleiros: texto(t.tabuleiros),
+    criterioPrincipal: texto(t.criterioPrincipal),
     chaves: texto(t.chaves),
     classificadosPorGrupo: texto(t.classificadosPorGrupo),
     melhoresPosicao: texto(t.melhoresPosicao),
@@ -77,6 +79,7 @@ export default async function EditarTorneio({
         acao={editarTorneio.bind(null, eventoId, idModalidade, idTorneio)}
         rotuloBotao="Salvar alterações"
         formato={modalidade.formatoPlacar}
+        porEquipes={modalidade.tipo === "COLETIVA"}
         config={{
           catPeso: modalidade.catPeso,
           catIdade: modalidade.catIdade,

@@ -20,6 +20,7 @@ type Props = {
   rotuloBotao: string;
   formato: string | null; // formato do placar da modalidade
   config?: ConfigCategoria; // critérios de categoria das lutas (RN157)
+  porEquipes?: boolean; // esportes da mente disputados em equipe (RN294)
   torneio?: TorneioForm; // valores atuais, como texto
 };
 
@@ -50,13 +51,14 @@ function Numero({
   );
 }
 
-export function FormTorneio({ acao, rotuloBotao, formato, config = configPadrao, torneio }: Props) {
+export function FormTorneio({ acao, rotuloBotao, formato, config = configPadrao, porEquipes = false, torneio }: Props) {
   const [estado, enviar, pendente] = useActionState(acao, { erro: "" } as EstadoForm);
 
   const valor = (campo: string, padrao: string) =>
     estado.valores?.[campo] ?? torneio?.[campo] ?? padrao;
 
-  const sistemas = sistemasDoFormato(formato);
+  const equipes = formato === "MENTE" && porEquipes;
+  const sistemas = sistemasDoFormato(formato).filter((s) => !(equipes && s.valor === "SUICO")); // suíço por equipes: etapa futura
   const [sistema, setSistema] = useState(
     valor("sistemaDisputa", sistemas.length === 1 ? sistemas[0].valor : "")
   );
@@ -123,6 +125,27 @@ export function FormTorneio({ acao, rotuloBotao, formato, config = configPadrao,
           ))}
         </select>
       </div>
+
+      {equipes && (
+        <div className="space-y-3 rounded-md border p-3">
+          <p className="text-sm font-medium">Confronto por equipes</p>
+          <div className="space-y-1">
+            <Label htmlFor="tabuleiros">Número de tabuleiros</Label>
+            <Input id="tabuleiros" name="tabuleiros" type="number" min={2} max={10} required defaultValue={valor("tabuleiros", "4")} />
+            <p className="text-xs text-muted-foreground">
+              Cada confronto tem uma partida por tabuleiro. A equipe precisa ter pelo menos esse número de atletas.
+            </p>
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="criterioPrincipal">Critério principal da classificação</Label>
+            <select id="criterioPrincipal" name="criterioPrincipal" className={estiloSelect} defaultValue={valor("criterioPrincipal", "MATCH")}>
+              <option value="MATCH">Pontos de match (vitória 2, empate 1, derrota 0)</option>
+              <option value="TABULEIRO">Pontos de tabuleiro (1, ½, 0 por partida)</option>
+            </select>
+            <p className="text-xs text-muted-foreground">O outro critério entra como desempate, depois o confronto direto.</p>
+          </div>
+        </div>
+      )}
 
       {suico && (
         <div className="space-y-1">
@@ -244,7 +267,11 @@ export function FormTorneio({ acao, rotuloBotao, formato, config = configPadrao,
       {pontua && mente && (
         <div className="space-y-1">
           <p className="text-sm font-medium">Pontos na tabela</p>
-          <p className="text-xs text-muted-foreground">Vitória vale 1 ponto, empate ½ e derrota 0 (padrão dos esportes da mente).</p>
+          <p className="text-xs text-muted-foreground">
+            {equipes
+              ? "Match: vitória 2, empate 1, derrota 0. Tabuleiro: 1 ponto por vitória, ½ por empate e 0 por derrota."
+              : "Vitória vale 1 ponto, empate ½ e derrota 0 (padrão dos esportes da mente)."}
+          </p>
         </div>
       )}
 

@@ -7,7 +7,7 @@ export type DadosTorneio = z.infer<typeof torneioSchema>;
 export type ConfigLuta = { catPeso: boolean; catIdade: boolean; catFaixa: boolean; faixas: string[] };
 
 // Confere as regras que dependem do formato da modalidade e monta os dados do banco.
-export function montarDados(formato: string | null, d: DadosTorneio, cfg: ConfigLuta) {
+export function montarDados(formato: string | null, d: DadosTorneio, cfg: ConfigLuta & { tipo?: string }) {
   const permitidos = sistemasDoFormato(formato).map((s) => s.valor);
   if (!permitidos.includes(d.sistemaDisputa)) {
     return { erro: "Sistema de disputa inválido para esta modalidade." };
@@ -32,6 +32,21 @@ export function montarDados(formato: string | null, d: DadosTorneio, cfg: Config
   if (suico) {
     if (d.rodadasSuico === undefined || d.rodadasSuico < 1) return { erro: "Informe quantas rodadas o torneio terá (mínimo 1)." };
     if (d.rodadasSuico > 30) return { erro: "O suíço pode ter no máximo 30 rodadas." };
+  }
+
+  // Xadrez, damas ou dominó por equipes (RN294-RN298): modalidade de esportes da mente disputada em equipe.
+  const equipes = mente && cfg.tipo === "COLETIVA";
+  let tabuleiros: number | null = null;
+  let criterioPrincipal: string | null = null;
+  if (equipes) {
+    if (suico) return { erro: "O sistema suíço por equipes ainda não está disponível. Use rodízio ou eliminatória." };
+    if (d.sistemaDisputa === "MISTO") return { erro: "Sistema inválido para esta modalidade." };
+    if (d.tabuleiros === undefined || d.tabuleiros < 2 || d.tabuleiros > 10) {
+      return { erro: "Informe o número de tabuleiros (de 2 a 10)." };
+    }
+    tabuleiros = d.tabuleiros;
+    criterioPrincipal = d.criterioPrincipal ?? "MATCH";
+    if (criterioPrincipal !== "MATCH" && criterioPrincipal !== "TABULEIRO") return { erro: "Critério principal inválido." };
   }
 
   // Misto (grupos + mata-mata)
@@ -145,6 +160,8 @@ export function montarDados(formato: string | null, d: DadosTorneio, cfg: Config
       sistemaDisputa: d.sistemaDisputa,
       turnos,
       rodadasSuico: suico ? (d.rodadasSuico ?? null) : null,
+      tabuleiros,
+      criterioPrincipal,
       variante,
       terceiroLugar,
       jogosPorSerie,
@@ -153,8 +170,8 @@ export function montarDados(formato: string | null, d: DadosTorneio, cfg: Config
       classificadosPorGrupo: misto ? (d.classificadosPorGrupo ?? null) : null,
       melhoresPosicao: misto ? (d.melhoresPosicao ?? null) : null,
       melhoresVagas: misto ? (d.melhoresVagas ?? null) : null,
-      pontosVit: mente ? 2 : pontua ? (d.pontosVit ?? 3) : 3,
-      pontosEmp: mente ? 1 : pontua ? (d.pontosEmp ?? 1) : 1,
+      pontosVit: equipes ? 4 : mente ? 2 : pontua ? (d.pontosVit ?? 3) : 3,
+      pontosEmp: equipes ? 2 : mente ? 1 : pontua ? (d.pontosEmp ?? 1) : 1,
       pontosDer: mente ? 0 : pontua ? (d.pontosDer ?? 0) : 0,
       setsParaVencer: formato === "SETS" ? (d.setsParaVencer ?? null) : null,
       pontosPorSet: formato === "SETS" ? (d.pontosPorSet ?? null) : null,

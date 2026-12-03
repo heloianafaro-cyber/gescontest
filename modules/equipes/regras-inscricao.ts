@@ -1,7 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { situacaoInscricao } from "@/modules/eventos/inscricoes";
 import { atribuirCategoria } from "./categoria";
-import { avisarSeAbaixoDoMinimo } from "@/modules/eventos/minimos";
 
 type Alvo = { modalidadeId: number } | { equipeId: number };
 
@@ -22,7 +21,7 @@ export type ResultadoInscricao = { erro: string; bloqueio?: "IDADE" | "LIMITE" }
 export async function inscreverAtleta(p: Pedido): Promise<ResultadoInscricao> {
   const atleta = await prisma.usuario.findUnique({
     where: { id: p.atletaId },
-    select: { id: true, tipo: true, nome: true, delegacaoId: true, dataNascimento: true, fichaStatus: true },
+    select: { id: true, tipo: true, nome: true, delegacaoId: true, dataNascimento: true, fichaStatus: true, delegacao: { select: { eventoId: true } } },
   });
   if (!atleta || atleta.tipo !== "ATLETA") return { erro: "Atleta não encontrado." };
   if (!atleta.delegacaoId) return { erro: "O atleta ainda não tem delegação." };
@@ -56,6 +55,10 @@ export async function inscreverAtleta(p: Pedido): Promise<ResultadoInscricao> {
     modalidade = m;
   }
   const evento = modalidade.evento;
+  // RN299: a delegação pertence a um único evento; o atleta só se inscreve nele.
+  if (atleta.delegacao?.eventoId !== evento.id) {
+    return { erro: "Esta modalidade é de outro evento: a delegação do atleta participa de um evento diferente." };
+  }
 
   // RN198/RN203: atleta com inscrição indeferida ou bloqueado no evento não se inscreve de novo.
   const barrado = await prisma.impugnacao.findFirst({
@@ -206,13 +209,12 @@ export async function cancelarInscricaoAtleta(p: {
     return { erro: "A equipe já tem jogos marcados; fale com o coordenador." };
   }
 
-    if (equipe.modalidade.tipo === "INDIVIDUAL") {
+  if (equipe.modalidade.tipo === "INDIVIDUAL") {
     await prisma.equipe.delete({ where: { id: equipe.id } }); // apaga junto o vínculo (cascata)
   } else {
     await prisma.equipeAtleta.delete({
       where: { atletaId_equipeId: { atletaId: p.atletaId, equipeId: p.equipeId } },
     });
-    await avisarSeAbaixoDoMinimo(p.equipeId);
   }
   return { erro: "" };
 }

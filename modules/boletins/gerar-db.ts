@@ -62,6 +62,10 @@ export async function montarConteudo(eventoId: number, eventoNome: string, dia: 
             pro: l.pro,
             contra: l.contra,
             saldo: l.saldo,
+            // RN296: xadrez por equipes mostra também os pontos de tabuleiro (a favor e contra).
+            ...(dados.torneio.tabuleiros != null && nomes.categoria === "MENTE"
+              ? { tabA: pontosTexto(l.pro, "MENTE"), tabC: pontosTexto(l.contra, "MENTE") }
+              : {}),
           })),
         });
       }
