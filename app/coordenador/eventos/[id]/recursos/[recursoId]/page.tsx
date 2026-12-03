@@ -5,6 +5,7 @@ import { listarRecursos } from "@/modules/recursos/lista-db";
 import { decidirRecurso } from "@/modules/recursos/acoes-decisao";
 import { RecursoDetalhe } from "@/components/recurso-detalhe";
 import { FormDecisaoRecurso } from "@/components/form-decisao-recurso";
+import { VoltarEvento } from "@/components/voltar-evento";
 
 export const instant = false;
 
@@ -21,6 +22,7 @@ export default async function AnalisarRecurso({ params }: { params: Promise<{ id
 
   return (
     <main className="space-y-6 p-8">
+      <VoltarEvento eventoId={eventoId} />
       <div className="space-y-1">
         <h1 className="text-xl font-semibold">Recurso</h1>
         <Link href={`/coordenador/eventos/${eventoId}/recursos`} className="text-sm underline">Voltar</Link>

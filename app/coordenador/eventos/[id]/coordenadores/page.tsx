@@ -4,6 +4,7 @@
    import { adicionarCoordenador, removerCoordenador } from "@/modules/eventos/coordenadores";
    import { FormCoordenador } from "@/components/form-coordenador";
    import { Button } from "@/components/ui/button";
+import { VoltarEvento } from "@/components/voltar-evento";
 
    export const instant = false;
 
@@ -24,6 +25,7 @@
 
      return (
        <main className="space-y-6 p-8">
+         <VoltarEvento eventoId={eventoId} />
          <h1 className="text-xl font-semibold">Coordenadores: {evento.nome}</h1>
 
          <ul className="max-w-md space-y-2">

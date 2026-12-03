@@ -7,6 +7,7 @@ import { FormMae } from "@/components/form-mae";
 import { BotaoConfirmar } from "@/components/botao-confirmar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { VoltarEvento } from "@/components/voltar-evento";
 
 export const instant = false;
 
@@ -33,12 +34,13 @@ export default async function ModalidadesMae({ params }: { params: Promise<{ id:
 
   return (
     <main className="space-y-6 p-8">
+      <VoltarEvento eventoId={eventoId} />
       <div className="space-y-1">
-        <h1 className="text-xl font-semibold">Modalidades e suas provas — {evento.nome}</h1>
+        <h1 className="text-xl font-semibold">Agrupar provas e variações — {evento.nome}</h1>
         <p className="max-w-xl text-sm text-muted-foreground">
-          Agrupe aqui as provas de um mesmo esporte (ex.: Natação com 50m, 100m e revezamento). Os limites do evento
-          contam uma vez por modalidade. As provas são cadastradas em Modalidades, escolhendo a modalidade a que
-          pertencem.
+          Crie aqui a modalidade principal e depois cadastre, em Modalidades, as provas ou variações dela (ex.: Natação
+          com 50 m, 100 m e revezamento; Xadrez individual, em duplas e por equipes). Os limites do evento contam
+          uma vez por modalidade principal. Quem se inscreve vê o nome completo, como "Xadrez · Feminino – em equipes".
         </p>
         <Link href={`/coordenador/eventos/${eventoId}/modalidades`} className="text-sm underline">
           Ir para Modalidades (provas)

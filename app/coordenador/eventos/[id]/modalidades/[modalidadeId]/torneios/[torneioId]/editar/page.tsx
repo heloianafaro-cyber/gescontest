@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { exigirCoordenadorDoEvento } from "@/modules/eventos/acesso";
 import { editarTorneio } from "@/modules/eventos/torneios";
 import { FormTorneio } from "@/components/form-torneio";
+import { VoltarEvento } from "@/components/voltar-evento";
 
 export const instant = false;
 
@@ -68,6 +69,7 @@ export default async function EditarTorneio({
 
   return (
     <main className="space-y-4 p-8">
+      <VoltarEvento eventoId={eventoId} />
       <h1 className="text-xl font-semibold">Editar torneio</h1>
       <Link
         href={`/coordenador/eventos/${eventoId}/modalidades/${idModalidade}/torneios`}

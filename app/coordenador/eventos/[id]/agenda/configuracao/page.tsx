@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { exigirCoordenadorDoEvento } from "@/modules/eventos/acesso";
 import { salvarConfigAgenda } from "@/modules/agenda/acoes-config";
 import { Button } from "@/components/ui/button";
+import { VoltarEvento } from "@/components/voltar-evento";
 
 export const instant = false;
 
@@ -38,6 +39,7 @@ export default async function ConfiguracaoDoAgendamento({
 
   return (
     <main className="space-y-6 p-8">
+      <VoltarEvento eventoId={eventoId} />
       <div className="space-y-1">
         <h1 className="text-xl font-semibold">Configuração por modalidade — {evento.nome}</h1>
         <Link href={`/coordenador/eventos/${eventoId}/agenda`} className="text-sm underline">Voltar ao Agendamento</Link>

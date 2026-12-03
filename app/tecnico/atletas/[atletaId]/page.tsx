@@ -6,6 +6,7 @@ import { situacaoInscricao } from "@/modules/eventos/inscricoes";
 import { inscreverNaModalidade, cancelarInscricao } from "@/modules/equipes/acoes-atletas";
 import { FormInscrever } from "@/components/form-inscrever";
 import { BotaoConfirmar } from "@/components/botao-confirmar";
+import { nomeModalidade } from "@/modules/eventos/nome-modalidade";
 
 export const instant = false;
 
@@ -42,6 +43,7 @@ export default async function InscricoesDoAtleta({
         modalidades: {
           orderBy: { nome: "asc" },
           include: {
+            mae: { select: { nome: true } },
             equipes: {
               where: { delegacaoId: chefe.delegacaoId },
               orderBy: { nome: "asc" },
@@ -56,7 +58,7 @@ export default async function InscricoesDoAtleta({
       include: {
         equipe: {
           include: {
-            modalidade: true,
+            modalidade: { include: { mae: { select: { nome: true } } } },
             torneios: { include: { torneio: { select: { nome: true, absoluto: true } } } },
           },
         },
@@ -91,12 +93,12 @@ export default async function InscricoesDoAtleta({
           const pedePeso = luta && m.catPeso;
           const faixas = luta && m.catFaixa ? m.faixas : [];
           if (m.tipo === "INDIVIDUAL") {
-            opcoes.push({ valor: `M:${m.id}`, rotulo: `${m.nome} (individual)`, pedePeso, pedeNaipe: true, faixas });
+            opcoes.push({ valor: `M:${m.id}`, rotulo: `${nomeModalidade(m)} (individual)`, pedePeso, pedeNaipe: true, faixas });
           } else {
             for (const eq of m.equipes) {
               opcoes.push({
                 valor: `E:${eq.id}`,
-                rotulo: `${m.nome} — ${eq.nome} (${eq._count.atletas}/${m.maxAtletas})`,
+                rotulo: `${nomeModalidade(m)} — ${eq.nome} (${eq._count.atletas}/${m.maxAtletas})`,
                 pedePeso,
                 pedeNaipe: false,
                 faixas,
@@ -126,7 +128,7 @@ export default async function InscricoesDoAtleta({
               {doEvento.map((v) => (
                 <li key={v.equipeId} className="flex items-center justify-between gap-3 rounded-lg border p-3">
                   <div className="text-sm">
-                    <p className="font-medium">{v.equipe.modalidade.nome}</p>
+                    <p className="font-medium">{nomeModalidade(v.equipe.modalidade)}</p>
                     <p className="text-muted-foreground">
                       {v.equipe.modalidade.tipo === "COLETIVA" ? `Equipe ${v.equipe.nome}` : "Individual"}
                       {v.equipe.modalidade.tipo === "INDIVIDUAL" ? ` · ${v.equipe.naipe === "FEMININO" ? "Feminino" : "Masculino"}` : ""}

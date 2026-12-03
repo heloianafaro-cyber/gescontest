@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { exigirCoordenadorDoEvento } from "@/modules/eventos/acesso";
 import { editarModalidade } from "@/modules/eventos/modalidades";
 import { FormModalidade } from "@/components/form-modalidade";
+import { VoltarEvento } from "@/components/voltar-evento";
 
 export const instant = false;
 
@@ -27,6 +28,7 @@ export default async function EditarModalidade({
 
   return (
     <main className="space-y-4 p-8">
+      <VoltarEvento eventoId={eventoId} />
       <h1 className="text-xl font-semibold">Editar modalidade ou prova</h1>
       <Link href={`/coordenador/eventos/${eventoId}/modalidades`} className="text-sm underline">
         Voltar às modalidades

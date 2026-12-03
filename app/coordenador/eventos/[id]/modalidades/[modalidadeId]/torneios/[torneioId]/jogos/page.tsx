@@ -7,6 +7,7 @@ import { gerarRepescagem } from "@/modules/torneios/acoes-repescagem";
 import { ehJogoDeRepescagem } from "@/modules/torneios/repescagem";
 import { resumoResultado, termos } from "@/modules/torneios/exibicao";
 import { BotaoConfirmar } from "@/components/botao-confirmar";
+import { VoltarEvento } from "@/components/voltar-evento";
 
 export const instant = false;
 
@@ -107,6 +108,7 @@ export default async function Jogos({
 
   return (
     <main className="space-y-6 p-8">
+      <VoltarEvento eventoId={eventoId} />
       <div className="space-y-1">
         <h1 className="text-xl font-semibold">{tm.Jogos}: {torneio.nome}</h1>
         <p className="text-sm text-muted-foreground">

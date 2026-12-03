@@ -17,6 +17,7 @@ export default async function Eventos() {
 
   return (
     <main className="space-y-4 p-8">
+      <Link href="/coordenador" className="inline-block text-sm underline">← Área do coordenador</Link>
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-semibold">Eventos</h1>
         <Button render={<Link href="/coordenador/eventos/novo" />}>Novo evento</Button>

@@ -8,6 +8,7 @@ import { salvarOrdemTabuleiros } from "@/modules/equipes/acoes-tabuleiros";
 import { FormEquipe } from "@/components/form-equipe";
 import { BotaoConfirmar } from "@/components/botao-confirmar";
 import { Button } from "@/components/ui/button";
+import { nomeModalidade } from "@/modules/eventos/nome-modalidade";
 
 export const instant = false;
 
@@ -49,6 +50,7 @@ export default async function EquipesDoEvento({
       modalidades: {
         orderBy: { nome: "asc" },
         include: {
+          mae: { select: { nome: true } },
           torneios: { select: { tabuleiros: true } },
           equipes: {
             where: { delegacaoId: chefe.delegacaoId },
@@ -71,8 +73,10 @@ export default async function EquipesDoEvento({
   });
   const situacao = situacaoInscricao(evento);
 
-  const coletivas = evento.modalidades.filter((m) => m.tipo === "COLETIVA");
-  const individuais = evento.modalidades.filter((m) => m.tipo === "INDIVIDUAL");
+  const porNome = (a: { nome: string; mae: { nome: string } | null }, b: { nome: string; mae: { nome: string } | null }) =>
+    nomeModalidade(a).localeCompare(nomeModalidade(b), "pt-BR");
+  const coletivas = evento.modalidades.filter((m) => m.tipo === "COLETIVA").sort(porNome);
+  const individuais = evento.modalidades.filter((m) => m.tipo === "INDIVIDUAL").sort(porNome);
 
   return (
     <main className="space-y-8 p-8">
@@ -94,7 +98,7 @@ export default async function EquipesDoEvento({
       {coletivas.map((m) => (
         <section key={m.id} className="space-y-3">
           <h2 className="font-medium">
-            {m.nome}{" "}
+            {nomeModalidade(m)}{" "}
             <span className="text-sm font-normal text-muted-foreground">
               ({m.minAtletas === m.maxAtletas ? m.maxAtletas : `${m.minAtletas} a ${m.maxAtletas}`} atletas por equipe)
             </span>
@@ -194,7 +198,7 @@ export default async function EquipesDoEvento({
 
           {situacao.aberta && (
             <div className="max-w-md space-y-2">
-              <h3 className="text-sm font-medium">Nova equipe em {m.nome}</h3>
+              <h3 className="text-sm font-medium">Nova equipe em {nomeModalidade(m)}</h3>
               <FormEquipe acao={criarEquipe.bind(null, m.id)} />
             </div>
           )}
@@ -206,7 +210,7 @@ export default async function EquipesDoEvento({
           <h2 className="font-medium">Modalidades individuais</h2>
           <p className="max-w-xl text-sm text-muted-foreground">
             Nestas modalidades não se cria equipe: a equipe de 1 atleta nasce sozinha quando o atleta é inscrito
-            (próxima parte). Modalidades: {individuais.map((m) => m.nome).join(", ")}.
+            (próxima parte). Modalidades: {individuais.map((m) => nomeModalidade(m)).join(", ")}.
           </p>
         </section>
       )}

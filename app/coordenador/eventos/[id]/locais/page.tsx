@@ -5,6 +5,7 @@
    import { adicionarLocal, removerLocal } from "@/modules/eventos/locais";
    import { FormLocal } from "@/components/form-local";
    import { Button } from "@/components/ui/button";
+import { VoltarEvento } from "@/components/voltar-evento";
 
    export const instant = false;
 
@@ -18,10 +19,10 @@
 
      return (
        <main className="space-y-6 p-8">
+         <VoltarEvento eventoId={eventoId} />
          <div className="space-y-1">
            <h1 className="text-xl font-semibold">Locais: {evento.nome}</h1>
-           <Link href={`/coordenador/eventos/${eventoId}/agenda`} className="text-sm underline">Voltar ao Agendamento ao evento
-           </Link>
+           <Link href={`/coordenador/eventos/${eventoId}/agenda`} className="text-sm underline">← Agendamento</Link>
          </div>
 
          {locais.length === 0 && <p>Nenhum local cadastrado.</p>}

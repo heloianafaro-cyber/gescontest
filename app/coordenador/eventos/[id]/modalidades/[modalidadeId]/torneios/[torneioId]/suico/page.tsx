@@ -7,6 +7,7 @@ import { apagarUltimaRodadaSuico, gerarRodadaSuico, marcarRevisadasSuico, salvar
 import { BotaoConfirmar } from "@/components/botao-confirmar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { VoltarEvento } from "@/components/voltar-evento";
 
 export const instant = false;
 
@@ -51,6 +52,7 @@ export default async function Suico({
 
   return (
     <main className="space-y-6 p-8">
+      <VoltarEvento eventoId={eventoId} />
       <div className="space-y-1">
         <h1 className="text-xl font-semibold">Sistema suíço: {torneio.nome}</h1>
         <p className="text-sm text-muted-foreground">

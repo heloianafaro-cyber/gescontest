@@ -8,6 +8,7 @@ import { jogosDoEvento } from "@/modules/publico/consultas";
 import { chaveDia } from "@/modules/publico/formato";
 import { BoletimConteudo } from "@/components/boletim-conteudo";
 import { Button } from "@/components/ui/button";
+import { VoltarEvento } from "@/components/voltar-evento";
 
 export const instant = false;
 
@@ -41,6 +42,7 @@ export default async function PreviaBoletim({
 
   return (
     <main className="max-w-4xl space-y-6 p-8">
+      <VoltarEvento eventoId={eventoId} />
       <div className="flex flex-wrap items-center gap-3 text-sm">
         <Link href={`/coordenador/eventos/${eventoId}/boletins`} className="underline">Voltar aos boletins</Link>
         <span className="rounded border px-2 py-0.5">{b.status === "PUBLICADO" ? "Publicado" : "Rascunho (só você vê)"}</span>

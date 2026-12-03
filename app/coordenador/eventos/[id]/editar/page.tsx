@@ -42,6 +42,10 @@ export default async function EditarEvento({ params }: { params: Promise<{ id: s
 
   return (
     <main className="space-y-8 p-8">
+      <div className="flex flex-wrap gap-4">
+        <Link href="/coordenador" className="text-sm underline">← Área do coordenador</Link>
+        <Link href="/coordenador/eventos" className="text-sm underline">← Eventos</Link>
+      </div>
       <div className="space-y-4">
         <h1 className="text-xl font-semibold">Editar evento</h1>
         <nav className="flex flex-wrap gap-4 text-sm">

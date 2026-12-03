@@ -5,6 +5,7 @@ import { exigirCoordenadorDoEvento } from "@/modules/eventos/acesso";
 import { enviarRegulamento, removerRegulamento, type EscopoRegulamento } from "@/modules/regulamentos/acoes";
 import { BotaoConfirmar } from "@/components/botao-confirmar";
 import { FormRegulamento } from "@/components/form-regulamento";
+import { VoltarEvento } from "@/components/voltar-evento";
 
 export const instant = false;
 
@@ -68,6 +69,7 @@ export default async function Regulamentos({
 
   return (
     <main className="space-y-6 p-8">
+      <VoltarEvento eventoId={eventoId} />
       <div className="space-y-1">
         <h1 className="text-xl font-semibold">Regulamentos · {evento.nome}</h1>
         <p className="text-sm text-muted-foreground">

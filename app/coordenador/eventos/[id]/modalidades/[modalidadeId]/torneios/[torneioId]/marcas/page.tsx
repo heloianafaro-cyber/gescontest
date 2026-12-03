@@ -9,6 +9,7 @@ import { diasDoEvento, paraCampoBahia } from "@/modules/agenda/conferir";
 import { rotuloDia } from "@/modules/publico/formato";
 import { FormMarcas } from "@/components/form-marcas";
 import { Button } from "@/components/ui/button";
+import { VoltarEvento } from "@/components/voltar-evento";
 
 export const instant = false;
 
@@ -69,6 +70,7 @@ export default async function ProvasDoTorneio({
 
   return (
     <main className="mx-auto max-w-3xl space-y-6 p-8">
+      <VoltarEvento eventoId={eventoId} />
       <div className="space-y-1">
         <h1 className="text-xl font-semibold">Provas · {t.modalidade.nome} · {t.nome}</h1>
         <Link href={`/coordenador/eventos/${eventoId}/modalidades/${idModalidade}/torneios`} className="text-sm underline">Voltar aos torneios</Link>

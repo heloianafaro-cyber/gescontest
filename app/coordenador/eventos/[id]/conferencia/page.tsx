@@ -8,6 +8,7 @@ import { ListaConferencia } from "@/components/lista-conferencia";
 import { AcoesCoordenador } from "@/components/acoes-conferencia";
 import { estaPendente } from "@/modules/eventos/impugnacao";
 import { Button } from "@/components/ui/button";
+import { VoltarEvento } from "@/components/voltar-evento";
 
 export const instant = false;
 
@@ -43,6 +44,7 @@ export default async function Conferencia({
 
   return (
     <main className="space-y-6 p-8">
+      <VoltarEvento eventoId={eventoId} />
       <div className="space-y-1">
         <h1 className="text-xl font-semibold">Conferência — {evento.nome}</h1>
         <p className="text-sm text-muted-foreground">

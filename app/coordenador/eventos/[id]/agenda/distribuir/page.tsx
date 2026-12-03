@@ -4,6 +4,7 @@ import { exigirCoordenadorDoEvento } from "@/modules/eventos/acesso";
 import { calcularDistribuicao, lerModo } from "@/modules/agenda/distribuir-db";
 import { confirmarDistribuicao } from "@/modules/agenda/acoes-distribuir";
 import { Button } from "@/components/ui/button";
+import { VoltarEvento } from "@/components/voltar-evento";
 
 export const instant = false;
 
@@ -38,6 +39,7 @@ export default async function DistribuirJogos({
 
   return (
     <main className="space-y-6 p-8">
+      <VoltarEvento eventoId={eventoId} />
       <div className="space-y-1">
         <h1 className="text-xl font-semibold">Distribuir jogos — {evento.nome}</h1>
         <Link href={base} className="text-sm underline">Voltar ao Agendamento</Link>

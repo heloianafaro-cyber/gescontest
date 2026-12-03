@@ -7,6 +7,7 @@ import { pontosTexto } from "@/modules/torneios/exibicao";
 import { RankingMelhoresTabela } from "@/components/ranking-melhores";
 import { salvarDesempate } from "@/modules/torneios/acoes-classificacao";
 import { Button } from "@/components/ui/button";
+import { VoltarEvento } from "@/components/voltar-evento";
 
 export const instant = false;
 
@@ -42,6 +43,7 @@ export default async function Classificacao({
 
   return (
     <main className="space-y-6 p-8">
+      <VoltarEvento eventoId={eventoId} />
       <h1 className="text-xl font-semibold">Classificação · {t.nome}</h1>
       <Link href={voltar} className="text-sm underline">Voltar aos jogos</Link>
 

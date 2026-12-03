@@ -5,6 +5,7 @@ import { carregarJogoParaEdicao } from "@/modules/agenda/mover-db";
 import { diasDoEvento, paraCampoBahia } from "@/modules/agenda/conferir";
 import { alternarTrava, limparHorario, salvarHorario } from "@/modules/agenda/acoes-mover";
 import { Button } from "@/components/ui/button";
+import { VoltarEvento } from "@/components/voltar-evento";
 
 export const instant = false;
 
@@ -40,6 +41,7 @@ export default async function EditarHorarioDoJogo({
 
   return (
     <main className="max-w-xl space-y-6 p-8">
+      <VoltarEvento eventoId={eventoId} />
       <div className="space-y-1">
         <h1 className="text-xl font-semibold">Horário do jogo</h1>
         <p className="text-sm">

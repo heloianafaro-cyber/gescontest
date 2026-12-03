@@ -7,6 +7,7 @@ import { criarTorneio, excluirTorneio } from "@/modules/eventos/torneios";
 import { sistemasDoFormato, TERCEIRO_LUGAR } from "@/modules/eventos/schemas-estrutura";
 import { FormTorneio } from "@/components/form-torneio";
 import { BotaoConfirmar } from "@/components/botao-confirmar";
+import { VoltarEvento } from "@/components/voltar-evento";
 
 export const instant = false;
 
@@ -38,6 +39,7 @@ export default async function Torneios({
 
   return (
     <main className="space-y-6 p-8">
+      <VoltarEvento eventoId={eventoId} />
       <div className="space-y-1">
         <h1 className="text-xl font-semibold">Torneios: {modalidade.nome}</h1>
         <Link href={`/coordenador/eventos/${eventoId}/modalidades`} className="text-sm underline">

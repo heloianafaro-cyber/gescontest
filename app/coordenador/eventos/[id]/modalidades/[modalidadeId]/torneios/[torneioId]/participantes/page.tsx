@@ -9,6 +9,7 @@ import {
 } from "@/modules/torneios/acoes-participantes";
 import { marcarCabeca } from "@/modules/torneios/acoes-sorteio";
 import { Button } from "@/components/ui/button";
+import { VoltarEvento } from "@/components/voltar-evento";
 
 export const instant = false;
 
@@ -52,6 +53,7 @@ export default async function Participantes({
 
   return (
     <main className="space-y-6 p-8">
+      <VoltarEvento eventoId={eventoId} />
       <div className="space-y-1">
         <h1 className="text-xl font-semibold">
           Participantes: {torneio.nome}

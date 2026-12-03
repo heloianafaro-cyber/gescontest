@@ -82,8 +82,8 @@ export default async function Modalidades({ params }: { params: Promise<{ id: st
           <Link href={`/coordenador/eventos/${eventoId}/editar`} className="text-sm underline">
             Voltar ao evento
           </Link>
-          <Link href={`/coordenador/eventos/${eventoId}/modalidades-mae`} className="text-sm underline">
-            Gerenciar modalidades (agrupar provas)
+          <Link href={`/coordenador/eventos/${eventoId}/modalidades-mae`} className="text-sm underline" title="Ex.: Natação com 50 m e 100 m; Xadrez individual, em duplas e por equipes">
+            Agrupar provas e variações
           </Link>
         </div>
       </div>

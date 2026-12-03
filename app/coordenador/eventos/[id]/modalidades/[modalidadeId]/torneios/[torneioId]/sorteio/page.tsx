@@ -8,6 +8,7 @@ import { bloqueioDoSorteio } from "@/modules/eventos/conferencia-sorteio";
 import { confirmarSorteio } from "@/modules/torneios/acoes-sorteio";
 import { sortear, estruturar, type Sorteado } from "@/modules/torneios/sorteio";
 import { Button } from "@/components/ui/button";
+import { VoltarEvento } from "@/components/voltar-evento";
 
 export const instant = false;
 
@@ -99,6 +100,7 @@ export default async function Sorteio({
   if (!SISTEMAS_COM_SORTEIO.includes(torneio.sistemaDisputa)) {
     return (
       <main className="space-y-3 p-8">
+        <VoltarEvento eventoId={eventoId} />
         <h1 className="text-xl font-semibold">Sorteio: {torneio.nome}</h1>
         <p>Este torneio não usa sorteio.</p>
         <Link href={voltar} className="text-sm underline">Voltar aos torneios</Link>
@@ -138,6 +140,7 @@ export default async function Sorteio({
 
   return (
     <main className="space-y-6 p-8">
+      <VoltarEvento eventoId={eventoId} />
       <div className="space-y-1">
         <h1 className="text-xl font-semibold">Sorteio: {torneio.nome}</h1>
         <p className="text-sm text-muted-foreground">
