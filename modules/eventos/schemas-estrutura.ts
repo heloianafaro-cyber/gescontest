@@ -55,7 +55,7 @@ export const modalidadeSchema = z
     criterio4: z.preprocess((v) => (v === "" || v == null ? undefined : v), z.string().optional()),
     criterio5: z.preprocess((v) => (v === "" || v == null ? undefined : v), z.string().optional()),
     criterio6: z.preprocess((v) => (v === "" || v == null ? undefined : v), z.string().optional()),
-    // RN155: modalidade-mãe da prova (vazio = modalidade avulsa).
+    // RN155: modalidade-mãe da prova (vazio = modalidade simples).
     maeId: z.preprocess(
       (v) => (v === "" || v == null ? undefined : v),
       z.coerce.number().int().positive().optional()

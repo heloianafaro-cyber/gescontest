@@ -1,7 +1,7 @@
 "use client";
 
 import { CRITERIOS } from "@/modules/torneios/classificacao";
-import { useActionState, useState } from "react";
+import { useActionState, useId, useState } from "react";
 import type { EstadoForm } from "@/modules/eventos/acoes";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,7 +10,10 @@ import { Label } from "@/components/ui/label";
 type Props = {
   acao: (estado: EstadoForm, formData: FormData) => Promise<EstadoForm>;
   rotuloBotao: string;
-  maes?: { id: number; nome: string }[]; // modalidades-mãe do evento (RN155)
+  maes?: { id: number; nome: string }[]; // modalidades com provas do evento (RN155)
+  maeFixa?: { id: number; nome: string }; // prova criada dentro de uma modalidade com provas
+  rotuloNome?: string;
+  dicaNome?: string;
   modalidade?: {
     nome: string;
     tipo: string;
@@ -34,7 +37,8 @@ type Props = {
 const estiloSelect =
   "h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:ring-2";
 
-export function FormModalidade({ acao, rotuloBotao, modalidade, maes = [] }: Props) {
+export function FormModalidade({ acao, rotuloBotao, modalidade, maes = [], maeFixa, rotuloNome, dicaNome }: Props) {
+  const uid = useId();
   const [estado, enviar, pendente] = useActionState(acao, { erro: "" } as EstadoForm);
 
   const valor = (campo: string, padrao: string) => estado.valores?.[campo] ?? padrao;
@@ -51,23 +55,25 @@ export function FormModalidade({ acao, rotuloBotao, modalidade, maes = [] }: Pro
   return (
     <form action={enviar} className="max-w-md space-y-4">
       <div className="space-y-1">
-        <Label htmlFor="nome">Nome da modalidade ou prova</Label>
-        <Input id="nome" name="nome" required defaultValue={valor("nome", modalidade?.nome ?? "")} />
+        <Label htmlFor={`${uid}nome`}>{rotuloNome ?? "Nome da modalidade ou prova"}</Label>
+        <Input id={`${uid}nome`} name="nome" required defaultValue={valor("nome", modalidade?.nome ?? "")} />
         <p className="text-xs text-muted-foreground">
-          Ex.: &quot;Futsal&quot;, ou, para provas de uma modalidade, &quot;Natação 100m livre&quot;.
+          {dicaNome ?? <>Ex.: &quot;Futsal&quot;, ou, para provas de uma modalidade, &quot;Natação 100m livre&quot;.</>}
         </p>
       </div>
 
-      {maes.length > 0 && (
+      {maeFixa && <input type="hidden" name="maeId" value={maeFixa.id} />}
+
+      {!maeFixa && maes.length > 0 && (
         <div className="space-y-1">
-          <Label htmlFor="maeId">Pertence à modalidade (opcional)</Label>
+          <Label htmlFor={`${uid}maeId`}>Pertence à modalidade com provas (opcional)</Label>
           <select
-            id="maeId"
+            id={`${uid}maeId`}
             name="maeId"
             className={estiloSelect}
             defaultValue={valor("maeId", modalidade?.maeId ? String(modalidade.maeId) : "")}
           >
-            <option value="">Nenhuma (modalidade avulsa)</option>
+            <option value="">Nenhuma (modalidade simples)</option>
             {maes.map((m) => (
               <option key={m.id} value={m.id}>{m.nome}</option>
             ))}
@@ -79,9 +85,9 @@ export function FormModalidade({ acao, rotuloBotao, modalidade, maes = [] }: Pro
       )}
 
       <div className="space-y-1">
-        <Label htmlFor="tipo">Como é disputada</Label>
+        <Label htmlFor={`${uid}tipo`}>Como é disputada</Label>
         <select
-          id="tipo"
+          id={`${uid}tipo`}
           name="tipo"
           required
           className={estiloSelect}
@@ -92,15 +98,15 @@ export function FormModalidade({ acao, rotuloBotao, modalidade, maes = [] }: Pro
           <option value="COLETIVA">Em equipe (o chefe cria as equipes)</option>
         </select>
         <p className="text-xs text-muted-foreground">
-          Duplas e revezamentos são &quot;em equipe&quot; aqui. Nos limites do evento, vale o tipo da modalidade-mãe.
+          Duplas e revezamentos são &quot;em equipe&quot; aqui. Nos limites do evento, vale o tipo da modalidade com provas.
         </p>
       </div>
 
       <div className="flex gap-3">
         <div className="space-y-1">
-          <Label htmlFor="minAtletas">Mínimo de atletas</Label>
+          <Label htmlFor={`${uid}minAtletas`}>Mínimo de atletas</Label>
           <Input
-            id="minAtletas"
+            id={`${uid}minAtletas`}
             name="minAtletas"
             type="number"
             min={1}
@@ -109,9 +115,9 @@ export function FormModalidade({ acao, rotuloBotao, modalidade, maes = [] }: Pro
           />
         </div>
         <div className="space-y-1">
-          <Label htmlFor="maxAtletas">Máximo de atletas</Label>
+          <Label htmlFor={`${uid}maxAtletas`}>Máximo de atletas</Label>
           <Input
-            id="maxAtletas"
+            id={`${uid}maxAtletas`}
             name="maxAtletas"
             type="number"
             min={1}
@@ -122,9 +128,9 @@ export function FormModalidade({ acao, rotuloBotao, modalidade, maes = [] }: Pro
       </div>
 
       <div className="space-y-1">
-        <Label htmlFor="minEquipes">Mínimo de equipes por torneio</Label>
+        <Label htmlFor={`${uid}minEquipes`}>Mínimo de equipes por torneio</Label>
         <Input
-          id="minEquipes"
+          id={`${uid}minEquipes`}
           name="minEquipes"
           type="number"
           min={2}
@@ -137,9 +143,9 @@ export function FormModalidade({ acao, rotuloBotao, modalidade, maes = [] }: Pro
       </div>
 
       <div className="space-y-1">
-        <Label htmlFor="formatoPlacar">Formato do resultado</Label>
+        <Label htmlFor={`${uid}formatoPlacar`}>Formato do resultado</Label>
         <select
-          id="formatoPlacar"
+          id={`${uid}formatoPlacar`}
           name="formatoPlacar"
           className={estiloSelect}
           value={formato}
@@ -156,8 +162,8 @@ export function FormModalidade({ acao, rotuloBotao, modalidade, maes = [] }: Pro
 
       {(formato === "" || formato === "CORRIDO" || formato === "SETS") && (
         <div className="space-y-1">
-          <Label htmlFor="tipoJogo">Tipo de esporte</Label>
-          <select id="tipoJogo" name="tipoJogo" className={estiloSelect} defaultValue={valor("tipoJogo", modalidade?.tipoJogo ?? "")}>
+          <Label htmlFor={`${uid}tipoJogo`}>Tipo de esporte</Label>
+          <select id={`${uid}tipoJogo`} name="tipoJogo" className={estiloSelect} defaultValue={valor("tipoJogo", modalidade?.tipoJogo ?? "")}>
             <option value="">Automático (por sets → rede; demais → invasão)</option>
             <option value="INVASAO">Invasão (futsal, basquete, handebol, queimada...)</option>
             <option value="REDE">Rede e parede (vôlei, tênis de mesa, badminton...)</option>
@@ -198,9 +204,9 @@ export function FormModalidade({ acao, rotuloBotao, modalidade, maes = [] }: Pro
       {formato === "CORRIDO" && (
         <div className="space-y-2 rounded-lg border p-3">
           <div className="space-y-1">
-            <Label htmlFor="desempateMataMata">Empate no mata-mata (opcional)</Label>
+            <Label htmlFor={`${uid}desempateMataMata`}>Empate no mata-mata (opcional)</Label>
             <select
-              id="desempateMataMata"
+              id={`${uid}desempateMataMata`}
               name="desempateMataMata"
               className={estiloSelect}
               value={desempate}
@@ -214,9 +220,9 @@ export function FormModalidade({ acao, rotuloBotao, modalidade, maes = [] }: Pro
           </div>
           {desempate === "PRORROGACAO_PENALTIS" && (
             <div className="space-y-1">
-              <Label htmlFor="prorrogacaoMin">Duração da prorrogação (minutos)</Label>
+              <Label htmlFor={`${uid}prorrogacaoMin`}>Duração da prorrogação (minutos)</Label>
               <Input
-                id="prorrogacaoMin"
+                id={`${uid}prorrogacaoMin`}
                 name="prorrogacaoMin"
                 type="number"
                 min={1}
@@ -229,9 +235,9 @@ export function FormModalidade({ acao, rotuloBotao, modalidade, maes = [] }: Pro
 
       {formato === "MARCA" && (
         <div className="space-y-1">
-          <Label htmlFor="sentidoMarca">Qual marca é a melhor?</Label>
+          <Label htmlFor={`${uid}sentidoMarca`}>Qual marca é a melhor?</Label>
           <select
-            id="sentidoMarca"
+            id={`${uid}sentidoMarca`}
             name="sentidoMarca"
             className={estiloSelect}
             defaultValue={valor("sentidoMarca", sentidoInicial)}
@@ -265,9 +271,9 @@ export function FormModalidade({ acao, rotuloBotao, modalidade, maes = [] }: Pro
           </label>
           {usaFaixa && (
             <div className="space-y-1">
-              <Label htmlFor="faixas">Cores de faixa, da mais baixa à mais alta</Label>
+              <Label htmlFor={`${uid}faixas`}>Cores de faixa, da mais baixa à mais alta</Label>
               <Input
-                id="faixas"
+                id={`${uid}faixas`}
                 name="faixas"
                 defaultValue={valor("faixas", (modalidade?.faixas ?? []).join(", "))}
                 placeholder="branca, amarela, laranja, verde, azul, roxa, marrom, preta"

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useId } from "react";
 import type { EstadoForm } from "@/modules/eventos/acoes";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,19 +12,20 @@ type Props = {
 
 export function FormMae({ acao }: Props) {
   const [estado, enviar, pendente] = useActionState(acao, { erro: "" } as EstadoForm);
+  const uid = useId();
   const valor = (c: string) => estado.valores?.[c] ?? "";
 
   return (
     <form action={enviar} className="max-w-md space-y-3">
       <div className="space-y-1">
-        <Label htmlFor="nome">Nome da modalidade</Label>
-        <Input id="nome" name="nome" required defaultValue={valor("nome")} />
+        <Label htmlFor={`${uid}nome`}>Nome da modalidade</Label>
+        <Input id={`${uid}nome`} name="nome" required defaultValue={valor("nome")} />
         <p className="text-xs text-muted-foreground">Ex.: Natação, Atletismo, Tênis de mesa</p>
       </div>
       <div className="space-y-1">
-        <Label htmlFor="tipo">Tipo para os limites do evento</Label>
+        <Label htmlFor={`${uid}tipo`}>Tipo para os limites do evento</Label>
         <select
-          id="tipo"
+          id={`${uid}tipo`}
           name="tipo"
           required
           defaultValue={valor("tipo")}
@@ -37,7 +38,7 @@ export function FormMae({ acao }: Props) {
       </div>
       {estado.erro && <p className="text-sm text-red-600">{estado.erro}</p>}
       <Button type="submit" disabled={pendente}>
-        {pendente ? "Criando..." : "Criar modalidade"}
+        {pendente ? "Criando..." : "Criar modalidade com provas"}
       </Button>
     </form>
   );
