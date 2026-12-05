@@ -5,10 +5,18 @@ import type { EstadoForm } from "@/modules/eventos/acoes";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { termosRecurso } from "@/modules/recursos/termos";
 
 const inicial: EstadoForm = { erro: "" };
 
-export function FormRecursoJogo({ acao }: { acao: (estado: EstadoForm, formData: FormData) => Promise<EstadoForm> }) {
+export function FormRecursoJogo({
+  acao,
+  formato,
+}: {
+  acao: (estado: EstadoForm, formData: FormData) => Promise<EstadoForm>;
+  formato?: string | null;
+}) {
+  const t = termosRecurso(formato);
   const [estado, enviar, pendente] = useActionState(acao, inicial);
   const v = estado.valores ?? {};
 
@@ -18,7 +26,7 @@ export function FormRecursoJogo({ acao }: { acao: (estado: EstadoForm, formData:
         <p className="font-medium">Como escrever o recurso</p>
         <ul className="list-disc space-y-1 pl-5">
           <li>
-            <strong>Os fatos:</strong> descreva o que aconteceu, em que momento do jogo (tempo, minuto, set, round ou
+            <strong>Os fatos:</strong> descreva o que aconteceu, em que momento (tempo, minuto, set, round ou
             bateria) e quem estava envolvido (equipe, função, sem citar dados pessoais dos atletas).
           </li>
           <li>
@@ -27,7 +35,7 @@ export function FormRecursoJogo({ acao }: { acao: (estado: EstadoForm, formData:
           </li>
           <li>
             <strong>O pedido:</strong> diga com clareza o que você pede diante dos fatos (por exemplo: rever o resultado,
-            repetir o jogo, anular a partida, corrigir o placar ou a classificação).
+            repetir {t.este}, anular o resultado, corrigir o placar ou a classificação).
           </li>
           <li>
             <strong>As provas:</strong> fotos e vídeos ajudam muito. Coloque numa pasta do Google Drive, libere o acesso a
@@ -38,7 +46,7 @@ export function FormRecursoJogo({ acao }: { acao: (estado: EstadoForm, formData:
           </li>
         </ul>
         <p className="text-xs text-muted-foreground">
-          Cada equipe pode abrir um recurso por jogo, dentro do prazo do evento. Quem decide é o coordenador, e você será
+          Cada equipe pode abrir um recurso por {t.jogo}, dentro do prazo do evento. Quem decide é o coordenador, e você será
           avisado da decisão. Abrir o recurso não muda o resultado por si só. Até a decisão, siga as orientações da
           organização.
         </p>
@@ -53,7 +61,7 @@ export function FormRecursoJogo({ acao }: { acao: (estado: EstadoForm, formData:
           className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:ring-2"
         >
           <option value="ARBITRAGEM">Atuação da arbitragem</option>
-          <option value="ORGANIZACAO">Organização da prova ou do jogo</option>
+          <option value="ORGANIZACAO">Organização {t.fem ? "da" : "do"} {t.jogo}</option>
           <option value="OUTRO">Outro</option>
         </select>
       </div>

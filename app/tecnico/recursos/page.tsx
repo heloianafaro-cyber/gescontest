@@ -47,7 +47,7 @@ export default async function RecursosDoChefe({ searchParams }: { searchParams: 
       <div className="space-y-1">
         <h1 className="text-xl font-semibold">Recursos</h1>
         <p className="text-sm text-muted-foreground">
-          Abra um recurso para contestar a organização ou a atuação da arbitragem em um jogo da sua delegação. Quem decide é
+          Abra um recurso para contestar a organização ou a atuação da arbitragem em uma competição da sua delegação. Quem decide é
           o coordenador do evento.
         </p>
         <Link href="/tecnico" className="text-sm underline">Voltar</Link>
@@ -64,7 +64,7 @@ export default async function RecursosDoChefe({ searchParams }: { searchParams: 
           <ul className="divide-y rounded-md border text-sm">
             {recursos.map((r) => (
               <li key={r.id} className="space-y-1 p-3">
-                <p className="font-medium">{rotuloDoJogo({ ...r.disputa, partida: r.disputa.partida })}</p>
+                <p className="font-medium">{rotuloDoJogo({ ...r.disputa, partida: r.disputa.partida }, r.disputa.torneio.modalidade.formatoPlacar)}</p>
                 <p className="text-xs text-muted-foreground">
                   {r.disputa.torneio.modalidade.evento.nome} · {r.disputa.torneio.modalidade.nome}
                 </p>
@@ -96,7 +96,7 @@ export default async function RecursosDoChefe({ searchParams }: { searchParams: 
               return (
                 <li key={p.disputaId} className="flex items-center justify-between gap-4 p-3">
                   <div>
-                    <p className="font-medium">{rotuloDoJogo({ ...j, partida: j.partida })}</p>
+                    <p className="font-medium">{rotuloDoJogo({ ...j, partida: j.partida }, j.torneio.modalidade.formatoPlacar)}</p>
                     <p className="text-xs text-muted-foreground">
                       {j.torneio.modalidade.evento.nome} · {j.torneio.modalidade.nome} · {j.torneio.nome}
                     </p>

@@ -35,7 +35,7 @@ export async function decidirRecurso(
       status: true,
       abertoPorId: true,
       equipe: { select: { delegacaoId: true, delegacao: { select: { nome: true } } } },
-      disputa: { select: { id: true, numero: true, fase: true, dataHora: true, partida: { select: { equipeA: { select: { nome: true } }, equipeB: { select: { nome: true } } } } } },
+      disputa: { select: { id: true, numero: true, fase: true, dataHora: true, torneio: { select: { modalidade: { select: { formatoPlacar: true } } } }, partida: { select: { equipeA: { select: { nome: true } }, equipeB: { select: { nome: true } } } } } },
     },
   });
   if (!recurso) return { erro: "Recurso não encontrado neste evento." };
@@ -49,7 +49,7 @@ export async function decidirRecurso(
   });
   if (count === 0) return { erro: "Este recurso já foi decidido." };
 
-  const jogo = rotuloDoJogo(recurso.disputa);
+  const jogo = rotuloDoJogo(recurso.disputa, recurso.disputa.torneio.modalidade.formatoPlacar);
   const resultado = decisao === "DEFERIDO" ? "deferido" : "indeferido";
 
   // Quem abriu recebe a decisão com a justificativa.

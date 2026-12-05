@@ -56,7 +56,7 @@ export default async function RecursosDoEvento({
             <li key={r.id} className="flex items-center justify-between gap-4 p-3">
               <div>
                 <p className="font-medium">
-                  {rotuloDoJogo({ numero: r.disputa.numero, fase: r.disputa.fase, dataHora: r.disputa.dataHora, partida: r.disputa.partida })}
+                  {rotuloDoJogo({ numero: r.disputa.numero, fase: r.disputa.fase, dataHora: r.disputa.dataHora, partida: r.disputa.partida }, r.disputa.torneio.modalidade.formatoPlacar)}
                 </p>
                 <p className="text-xs text-muted-foreground">
                   {r.disputa.torneio.modalidade.nome} · {r.equipe.delegacao.nome}

@@ -9,6 +9,7 @@ import { notificar } from "@/modules/eventos/notificar";
 import type { EstadoForm } from "@/modules/eventos/acoes";
 import { prazoEncerrado, validarLink } from "./regras";
 import { equipesDoJogo, rotuloDoJogo, selecaoDoJogo } from "./consultas-db";
+import { termosRecurso } from "./termos";
 
 const recursoSchema = z.object({
   assunto: z.enum(["ARBITRAGEM", "ORGANIZACAO", "OUTRO"], { message: "Escolha o assunto do recurso" }),
@@ -33,21 +34,23 @@ export async function abrirRecurso(disputaId: number, _anterior: EstadoForm, for
   if (!link.ok) return { erro: link.erro, valores: bruto };
 
   const jogo = await prisma.disputa.findUnique({ where: { id: disputaId }, select: selecaoDoJogo });
-  if (!jogo) return { erro: "Jogo não encontrado.", valores: bruto };
-  if (jogo.status === "CANCELADA") return { erro: "Este jogo foi cancelado.", valores: bruto };
+  if (!jogo) return { erro: "Competição não encontrada.", valores: bruto };
+  const formato = jogo.torneio.modalidade.formatoPlacar;
+  const t = termosRecurso(formato);
+  if (jogo.status === "CANCELADA") return { erro: `${t.Este} foi ${t.cancelado}.`, valores: bruto };
 
   const minha = (await equipesDoJogo(disputaId)).find((e) => e.delegacaoId === chefe.delegacaoId);
-  if (!minha) return { erro: "Sua delegação não participa deste jogo.", valores: bruto };
+  if (!minha) return { erro: `Sua delegação não participa ${t.deste}.`, valores: bruto };
 
   if (prazoEncerrado({ horas: jogo.torneio.modalidade.evento.recursoPartidaHoras, resultadoEm: jogo.resultadoEm, status: jogo.status })) {
-    return { erro: "O prazo para recurso deste jogo já terminou.", valores: bruto };
+    return { erro: `O prazo para recurso ${t.deste} já terminou.`, valores: bruto };
   }
 
   const existente = await prisma.recursoDisputa.findUnique({
     where: { disputaId_equipeId: { disputaId, equipeId: minha.id } },
     select: { id: true },
   });
-  if (existente) return { erro: "Sua equipe já abriu recurso neste jogo.", valores: bruto };
+  if (existente) return { erro: `Sua equipe já abriu recurso ${t.neste}.`, valores: bruto };
 
   await prisma.recursoDisputa.create({
     data: {
@@ -64,7 +67,7 @@ export async function abrirRecurso(disputaId: number, _anterior: EstadoForm, for
   const coordenadores = await prisma.eventoCoordenador.findMany({ where: { eventoId }, select: { usuarioId: true } });
   await notificar(
     coordenadores.map((c) => c.usuarioId),
-    `Novo recurso de ${chefe.delegacao?.nome ?? "uma delegação"}: ${rotuloDoJogo(jogo)} (${jogo.torneio.modalidade.nome}). Veja em Recursos de jogos.`
+    `Novo recurso de ${chefe.delegacao?.nome ?? "uma delegação"}: ${rotuloDoJogo(jogo, formato)} (${jogo.torneio.modalidade.nome}). Veja em Recursos.`
   );
 
   revalidatePath("/tecnico/recursos");

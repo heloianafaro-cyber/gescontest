@@ -11,7 +11,7 @@ export function RecursoDetalhe({ r }: { r: RecursoCompleto }) {
   const j = r.disputa;
   return (
     <div className="space-y-2 text-sm">
-      <p className="font-medium">{rotuloDoJogo({ numero: j.numero, fase: j.fase, dataHora: j.dataHora, partida: j.partida })}</p>
+      <p className="font-medium">{rotuloDoJogo({ numero: j.numero, fase: j.fase, dataHora: j.dataHora, partida: j.partida }, j.torneio.modalidade.formatoPlacar)}</p>
       <p className="text-xs text-muted-foreground">
         {j.torneio.modalidade.evento.nome} · {j.torneio.modalidade.nome} · {j.torneio.nome}
       </p>

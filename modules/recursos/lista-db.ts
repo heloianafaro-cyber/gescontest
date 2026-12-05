@@ -24,7 +24,7 @@ export const selecaoRecurso = {
         select: {
           nome: true,
           modalidadeId: true,
-          modalidade: { select: { nome: true, eventoId: true, evento: { select: { nome: true } } } },
+          modalidade: { select: { nome: true, eventoId: true, formatoPlacar: true, evento: { select: { nome: true } } } },
         },
       },
     },

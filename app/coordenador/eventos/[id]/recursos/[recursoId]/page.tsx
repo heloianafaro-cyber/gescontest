@@ -6,6 +6,7 @@ import { decidirRecurso } from "@/modules/recursos/acoes-decisao";
 import { RecursoDetalhe } from "@/components/recurso-detalhe";
 import { FormDecisaoRecurso } from "@/components/form-decisao-recurso";
 import { VoltarEvento } from "@/components/voltar-evento";
+import { termosRecurso } from "@/modules/recursos/termos";
 
 export const instant = false;
 
@@ -19,6 +20,7 @@ export default async function AnalisarRecurso({ params }: { params: Promise<{ id
   const recurso = (await listarRecursos({ eventoId })).find((r) => r.id === recursoId);
   if (!recurso) notFound();
   const t = recurso.disputa;
+  const termo = termosRecurso(t.torneio.modalidade.formatoPlacar);
 
   return (
     <main className="space-y-6 p-8">
@@ -37,7 +39,7 @@ export default async function AnalisarRecurso({ params }: { params: Promise<{ id
           href={`/coordenador/eventos/${eventoId}/modalidades/${t.torneio.modalidadeId}/torneios/${t.torneioId}/jogos`}
           className="underline"
         >
-          Abrir os jogos deste torneio (para corrigir ou anular o resultado)
+          Abrir {termo.osJogos} deste torneio (para corrigir ou anular o resultado)
         </Link>
       </p>
 

@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { chaveDia, horaBahia, rotuloDia } from "@/modules/publico/formato";
+import { termos } from "@/modules/torneios/exibicao";
 
 export type EquipeDoJogo = { id: number; nome: string; delegacaoId: number };
 
@@ -23,19 +24,20 @@ export async function equipesDoJogo(disputaId: number): Promise<EquipeDoJogo[]> 
   return [...mapa.values()];
 }
 
-// "Jogo 5 · Semifinal · Time A x Time B"
+// "Jogo 5 · Semifinal · Time A x Time B" (Combate, Prova ou Partida, conforme o formato da modalidade)
 export function rotuloDoJogo(d: {
   numero: number | null;
   fase: string | null;
   partida: { equipeA: { nome: string } | null; equipeB: { nome: string } | null } | null;
   dataHora: Date | null;
-}): string {
+}, formato?: string | null): string {
+  const nome = termos(formato).Jogo;
   const partes: string[] = [];
-  if (d.numero != null) partes.push(`Jogo ${d.numero}`);
+  if (d.numero != null) partes.push(`${nome} ${d.numero}`);
   if (d.fase) partes.push(d.fase);
   if (d.partida) partes.push(`${d.partida.equipeA?.nome ?? "A definir"} x ${d.partida.equipeB?.nome ?? "A definir"}`);
   if (d.dataHora) partes.push(`${rotuloDia(chaveDia(d.dataHora))} ${horaBahia(d.dataHora)}`);
-  return partes.join(" · ") || "Jogo";
+  return partes.join(" · ") || nome;
 }
 
 export const selecaoDoJogo = {
@@ -48,7 +50,7 @@ export const selecaoDoJogo = {
   torneio: {
     select: {
       nome: true,
-      modalidade: { select: { nome: true, eventoId: true, evento: { select: { nome: true, recursoPartidaHoras: true } } } },
+      modalidade: { select: { nome: true, eventoId: true, formatoPlacar: true, evento: { select: { nome: true, recursoPartidaHoras: true } } } },
     },
   },
 } as const;
