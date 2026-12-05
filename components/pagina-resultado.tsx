@@ -5,6 +5,9 @@ import { carregarJogo, FORMAS_LUTA } from "@/modules/torneios/avanco";
 import { FormResultado } from "@/components/form-resultado";
 import { termos } from "@/modules/torneios/exibicao";
 import { prisma } from "@/lib/prisma";
+import { categoriasDoJson } from "@/modules/torneios/judo-equipes";
+import { corDoCombate } from "@/modules/torneios/judogi-db";
+import { rotuloCor } from "@/modules/torneios/judogi";
 
 type Props = {
   disputaId: number;
@@ -42,6 +45,7 @@ export async function PaginaResultado({ disputaId, eventoId, papel, voltar, acao
   if (p.penaltisA !== null) inicial.penaltisA = String(p.penaltisA);
   if (p.penaltisB !== null) inicial.penaltisB = String(p.penaltisB);
   if (p.decididoPor === "PRORROGACAO") inicial.prorrogacao = "on";
+  if (p.decididoPor === "GOLDEN_SCORE" && modalidade.formatoPlacar === "LUTA") inicial.goldenLuta = "on";
   if (modalidade.formatoPlacar === "LUTA") {
     if (p.vencedorId) inicial.vencedorLuta = p.vencedorId === p.equipeAId ? "A" : "B";
     if (p.formaVitoria && p.formaVitoria !== "WO") inicial.forma = p.formaVitoria;
@@ -81,6 +85,42 @@ export async function PaginaResultado({ disputaId, eventoId, papel, voltar, acao
     }
   }
 
+  // RN307-RN309: luta por equipes (judô etc.): um combate por categoria de peso, escalação padrão do chefe.
+  const catsLuta = modalidade.formatoPlacar === "LUTA" ? categoriasDoJson(t.categoriasEquipe) : [];
+  const lutaEquipes = catsLuta.length > 0;
+  if (lutaEquipes && p.equipeAId && p.equipeBId) {
+    const doLado = async (equipeId: number) =>
+      (
+        await prisma.equipeAtleta.findMany({
+          where: { equipeId },
+          select: { atletaId: true, tabuleiro: true, pesoKg: true, atleta: { select: { nome: true } } },
+        })
+      ).sort((x, y) => (x.tabuleiro ?? 999) - (y.tabuleiro ?? 999) || x.atleta.nome.localeCompare(y.atleta.nome));
+    const [la, lb] = await Promise.all([doLado(p.equipeAId), doLado(p.equipeBId)]);
+    const rotulo = (x: (typeof la)[number]) => `${x.atleta.nome}${x.pesoKg != null ? ` (${String(Number(x.pesoKg)).replace(".", ",")} kg)` : ""}`;
+    atletasA = la.map((x) => ({ id: x.atletaId, nome: rotulo(x) }));
+    atletasB = lb.map((x) => ({ id: x.atletaId, nome: rotulo(x) }));
+    const salvos = new Map(p.tabuleiros.map((x) => [x.tabuleiro, x]));
+    const jaGravado = salvos.size > 0;
+    for (let n = 1; n <= catsLuta.length; n++) {
+      const sv = salvos.get(n);
+      const ea = jaGravado ? (sv?.atletaAId ?? null) : (la.find((x) => x.tabuleiro === n)?.atletaId ?? null);
+      const eb = jaGravado ? (sv?.atletaBId ?? null) : (lb.find((x) => x.tabuleiro === n)?.atletaId ?? null);
+      if (ea) inicial[`tab${n}A`] = String(ea);
+      if (eb) inicial[`tab${n}B`] = String(eb);
+      if (sv?.resultado) inicial[`tab${n}Res`] = sv.resultado;
+      if (sv?.forma && sv.forma !== "WO") inicial[`tab${n}Forma`] = sv.forma;
+      if (sv?.goldenScore) inicial[`tab${n}Golden`] = "on";
+    }
+    if (p.decididoPor === "GOLDEN_SCORE" && p.vencedorId) {
+      inicial.goldenRes = p.vencedorId === p.equipeAId ? "A" : "B";
+      if (p.formaVitoria) inicial.goldenForma = p.formaVitoria;
+    }
+  }
+
+  // RN310: cor do judogi sorteada quando os dois lados já estão definidos.
+  const judogi = modalidade.formatoPlacar === "LUTA" && p.equipeAId && p.equipeBId ? await corDoCombate(d.id) : null;
+
   const equipesDefinidas = p.equipeA && p.equipeB;
   const tm = termos(modalidade.formatoPlacar);
 
@@ -96,6 +136,11 @@ export async function PaginaResultado({ disputaId, eventoId, papel, voltar, acao
           {rotuloStatus[d.status] ?? d.status}
           {d.motivoAnulacao ? ` — motivo: ${d.motivoAnulacao}` : ""}
         </p>
+        {judogi && (
+          <p className="text-sm">
+            Judogi: <strong>{p.equipeA?.nome ?? "A"}</strong> de {rotuloCor(judogi.a)} · <strong>{p.equipeB?.nome ?? "B"}</strong> de {rotuloCor(judogi.b)}
+          </p>
+        )}
       </div>
 
       {!equipesDefinidas && (
@@ -124,6 +169,7 @@ export async function PaginaResultado({ disputaId, eventoId, papel, voltar, acao
           tabuleiros={porEquipes ? t.tabuleiros : null}
           atletasA={atletasA}
           atletasB={atletasB}
+          categorias={lutaEquipes ? catsLuta.map((c) => c.nome) : undefined}
         />
       )}
 

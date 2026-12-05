@@ -5,6 +5,7 @@ import { exigirCoordenadorDoEvento } from "@/modules/eventos/acesso";
 import { editarTorneio } from "@/modules/eventos/torneios";
 import { FormTorneio } from "@/components/form-torneio";
 import { VoltarEvento } from "@/components/voltar-evento";
+import { categoriasParaTexto } from "@/modules/torneios/judo-equipes";
 
 export const instant = false;
 
@@ -44,6 +45,8 @@ export default async function EditarTorneio({
     intervaloJogosMin: texto(t.intervaloJogosMin),
     rodadasSuico: texto(t.rodadasSuico),
     tabuleiros: texto(t.tabuleiros),
+    categoriasEquipe: categoriasParaTexto(t.categoriasEquipe),
+    toleranciaPesoKg: texto(t.toleranciaPesoKg),
     criterioPrincipal: texto(t.criterioPrincipal),
     chaves: texto(t.chaves),
     classificadosPorGrupo: texto(t.classificadosPorGrupo),

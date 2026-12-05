@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { sortearJudogiPendentes } from "@/modules/torneios/judogi-db";
+import { corOposta, rotuloCor, type CorJudogi } from "@/modules/torneios/judogi";
 import { exigirPerfil } from "@/modules/usuarios/sessao";
 import { resumoResultado, termos } from "@/modules/torneios/exibicao";
 import { categoriaDoFormato, categoriaDoSlug, dadosDaCategoria } from "@/modules/torneios/categorias";
@@ -29,6 +31,8 @@ export default async function JogosDoEvento({
 
   const evento = await prisma.evento.findUnique({ where: { id: eventoId }, select: { id: true, nome: true } });
   if (!evento) notFound();
+
+  await sortearJudogiPendentes({ torneio: { modalidade: { eventoId } } });
 
   const todosTorneios = await prisma.torneio.findMany({
     where: { modalidade: { eventoId }, disputas: { some: {} } },
@@ -73,6 +77,11 @@ export default async function JogosDoEvento({
                       {d.fase}{d.serie ? ` · ${tm.jogo} ${d.jogoNaSerie}` : ""}
                     </span>
                     {nome(p?.equipeA)} <span className="text-muted-foreground">x</span> {nome(p?.equipeB)}
+                    {p?.corJudogiA && (
+                      <span className="ml-2 text-xs text-muted-foreground">
+                        (judogi: {rotuloCor(p.corJudogiA)} / {rotuloCor(corOposta(p.corJudogiA as CorJudogi))})
+                      </span>
+                    )}
                     {resumo && <span className="ml-2 font-medium">{resumo}</span>}
                   </div>
                   <div className="flex items-center gap-3">

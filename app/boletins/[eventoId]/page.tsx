@@ -27,7 +27,7 @@ export default async function BoletinsPublicos({ params }: { params: Promise<{ e
         <h1 className="text-xl font-semibold">Boletins — {evento.nome}</h1>
         <div className="flex gap-4 text-sm">
           <Link href="/" className="underline">Início</Link>
-          <Link href={`/jogos/${eventoId}`} className="underline">Jogos e resultados</Link>
+          <Link href={`/jogos/${eventoId}`} className="underline">Competições e resultados</Link>
         </div>
       </header>
       {evento.boletins.length === 0 && <p className="text-sm">Nenhum boletim publicado ainda.</p>}

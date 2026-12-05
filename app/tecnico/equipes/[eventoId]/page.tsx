@@ -9,6 +9,7 @@ import { FormEquipe } from "@/components/form-equipe";
 import { BotaoConfirmar } from "@/components/botao-confirmar";
 import { Button } from "@/components/ui/button";
 import { nomeModalidade } from "@/modules/eventos/nome-modalidade";
+import { categoriasDoJson, pesoCabe } from "@/modules/torneios/judo-equipes";
 
 export const instant = false;
 
@@ -51,14 +52,14 @@ export default async function EquipesDoEvento({
         orderBy: { nome: "asc" },
         include: {
           mae: { select: { nome: true } },
-          torneios: { select: { tabuleiros: true } },
+          torneios: { select: { tabuleiros: true, naipe: true, categoriasEquipe: true } },
           equipes: {
             where: { delegacaoId: chefe.delegacaoId },
             orderBy: { nome: "asc" },
             include: {
               auxiliares: { select: { auxiliarId: true } },
               _count: { select: { atletas: true } },
-              atletas: { select: { atletaId: true, tabuleiro: true, atleta: { select: { nome: true } } } },
+              atletas: { select: { atletaId: true, tabuleiro: true, pesoKg: true, atleta: { select: { nome: true } } } },
             },
           },
         },
@@ -153,6 +154,67 @@ export default async function EquipesDoEvento({
                             ))}
                         </ul>
                         {eq.atletas.length > 0 && <Button type="submit" size="sm" variant="outline">Salvar ordem</Button>}
+                      </form>
+                    );
+                  })()}
+
+                  {m.formatoPlacar === "LUTA" && (() => {
+                    // RN306: luta por equipes. A categoria de peso de cada lutador vem do torneio da equipe.
+                    const torneio = m.torneios.find((t) => (!t.naipe || t.naipe === eq.naipe) && categoriasDoJson(t.categoriasEquipe).length > 0);
+                    const cats = torneio ? categoriasDoJson(torneio.categoriasEquipe) : [];
+                    if (cats.length === 0) {
+                      return (
+                        <p className="rounded-lg border border-dashed p-3 text-xs text-muted-foreground">
+                          O coordenador ainda não definiu as categorias do confronto por equipes para este naipe.
+                        </p>
+                      );
+                    }
+                    const ocupadas = new Set(eq.atletas.map((a) => a.tabuleiro).filter((n): n is number => n !== null));
+                    const vazias = cats.filter((_, i) => !ocupadas.has(i + 1));
+                    return (
+                      <form action={salvarOrdemTabuleiros.bind(null, eq.id)} className="space-y-2 rounded-lg border border-dashed p-3">
+                        <p className="text-sm font-medium">Escalação por categoria de peso</p>
+                        <p className="text-xs text-muted-foreground">
+                          Escolha a categoria em que cada atleta luta (um por categoria). Quem fica sem categoria é reserva.
+                          O peso informado do atleta precisa caber na categoria. O Staff pode trocar a escalação em um confronto específico.
+                        </p>
+                        {vazias.length > 0 && (
+                          <p className="text-sm font-medium text-amber-700">
+                            ⚠ Sem lutador em: {vazias.map((c) => c.nome).join(", ")} (o combate dá vitória à outra equipe).
+                          </p>
+                        )}
+                        {eq.atletas.length === 0 && <p className="text-sm">A equipe ainda não tem atletas.</p>}
+                        <ul className="space-y-1">
+                          {[...eq.atletas]
+                            .sort((a, b) => (a.tabuleiro ?? 99) - (b.tabuleiro ?? 99) || a.atleta.nome.localeCompare(b.atleta.nome, "pt-BR"))
+                            .map((a) => {
+                              const peso = a.pesoKg != null ? Number(a.pesoKg) : null;
+                              const sugestao = peso !== null ? cats.findIndex((c) => pesoCabe(c, peso)) + 1 : 0;
+                              return (
+                                <li key={a.atletaId} className="flex items-center justify-between gap-3 text-sm">
+                                  <span>
+                                    {a.atleta.nome}
+                                    <span className="text-muted-foreground">
+                                      {peso !== null ? ` · ${String(peso).replace(".", ",")} kg` : " · peso não informado"}
+                                      {sugestao > 0 ? ` · cabe em ${cats[sugestao - 1].nome}` : ""}
+                                    </span>
+                                  </span>
+                                  <select
+                                    name={`t:${a.atletaId}`}
+                                    defaultValue={a.tabuleiro ?? ""}
+                                    aria-label={`Categoria de ${a.atleta.nome}`}
+                                    className="rounded-md border bg-background px-2 py-1"
+                                  >
+                                    <option value="">Reserva</option>
+                                    {cats.map((c, i) => (
+                                      <option key={c.nome} value={i + 1}>{c.nome}</option>
+                                    ))}
+                                  </select>
+                                </li>
+                              );
+                            })}
+                        </ul>
+                        {eq.atletas.length > 0 && <Button type="submit" size="sm" variant="outline">Salvar escalação</Button>}
                       </form>
                     );
                   })()}

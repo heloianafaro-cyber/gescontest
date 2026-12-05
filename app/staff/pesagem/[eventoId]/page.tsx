@@ -47,6 +47,9 @@ export default async function PesagemDoEvento({ params }: { params: Promise<{ ev
             : "o atleta sobe para a categoria que comporta o peso (ou é eliminado, se não houver)."}
         </p>
         <Link href="/staff/pesagem" className="text-sm underline">Voltar</Link>
+        <p className="text-sm">
+          <Link href={`/staff/pesagem/${eventoId}/equipes`} className="underline">Pesagem das equipes (confrontos por equipes)</Link>
+        </p>
       </div>
 
       {evento.modalidades.length === 0 && <p>Este evento não tem lutas individuais.</p>}

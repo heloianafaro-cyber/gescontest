@@ -30,7 +30,7 @@ export default async function AgendaDoEvento({
             <Link href={`/coordenador/eventos/${eventoId}/locais`} className="underline">Locais</Link>: onde os jogos e provas acontecem.
           </li>
           <li>
-            <Link href={`/coordenador/eventos/${eventoId}/periodos`} className="underline">Períodos dos jogos</Link>: dias e horários em que há jogos.
+            <Link href={`/coordenador/eventos/${eventoId}/periodos`} className="underline">Períodos de competições</Link>: dias e horários em que há competições.
           </li>
           <li>
             <Link href={`/coordenador/eventos/${eventoId}/agenda/configuracao`} className="underline">Configuração por modalidade</Link>: descanso e locais de cada modalidade.
@@ -39,7 +39,7 @@ export default async function AgendaDoEvento({
             <Link href={`/coordenador/eventos/${eventoId}/agenda/distribuir`} className="underline">Distribuir jogos automaticamente</Link>, com prévia.
           </li>
           <li>
-            <Link href={`/coordenador/eventos/${eventoId}/agenda/jogos`} className="underline">Agenda de jogos</Link>: ver e ajustar horários à mão.
+            <Link href={`/coordenador/eventos/${eventoId}/agenda/jogos`} className="underline">Agenda de Competições</Link>: ver e ajustar horários à mão.
           </li>
           <li>
             <Link href={`/coordenador/eventos/${eventoId}/modalidades`} className="underline">Horário das provas de marca</Link>: em cada prova, na página Marcas.

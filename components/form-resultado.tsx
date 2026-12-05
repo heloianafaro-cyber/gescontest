@@ -27,6 +27,8 @@ type Props = {
   tabuleiros?: number | null;
   atletasA?: { id: number; nome: string }[];
   atletasB?: { id: number; nome: string }[];
+  // Luta por equipes (RN307): nomes das categorias de peso, da mais leve à mais pesada.
+  categorias?: string[];
 };
 
 // Meios-pontos em texto (5 → 2½).
@@ -50,6 +52,28 @@ export function FormResultado(p: Props) {
   const [resTab, setResTab] = useState<string[]>(() =>
     Array.from({ length: totalTab }, (_, i) => v(`tab${i + 1}Res`))
   );
+  // Luta por equipes (RN307-RN309): um combate por categoria; categoria com lutador de um lado só vale vitória por W.O.
+  const lutaEquipes = p.formato === "LUTA" && !!p.categorias && p.categorias.length > 0;
+  const cats = lutaEquipes ? (p.categorias as string[]) : [];
+  const [resCat, setResCat] = useState<string[]>(() => cats.map((_, i) => v(`tab${i + 1}Res`)));
+  const [selA, setSelA] = useState<string[]>(() => cats.map((_, i) => v(`tab${i + 1}A`)));
+  const [selB, setSelB] = useState<string[]>(() => cats.map((_, i) => v(`tab${i + 1}B`)));
+  const placarLuta = cats.reduce(
+    (acc, _, i) => {
+      const a = selA[i];
+      const b = selB[i];
+      if (a && !b) acc.a++;
+      else if (b && !a) acc.b++;
+      else if (a && b) {
+        if (resCat[i] === "A") acc.a++;
+        else if (resCat[i] === "B") acc.b++;
+        else acc.faltam++;
+      }
+      return acc;
+    },
+    { a: 0, b: 0, faltam: 0 }
+  );
+  const empatouLuta = lutaEquipes && placarLuta.faltam === 0 && placarLuta.a === placarLuta.b && placarLuta.a > 0;
   const somaA = resTab.reduce((s, r) => s + (r === "A" ? 2 : r === "EMPATE" ? 1 : 0), 0);
   const somaB = resTab.reduce((s, r) => s + (r === "B" ? 2 : r === "EMPATE" ? 1 : 0), 0);
   const faltam = resTab.filter((r) => !r).length;
@@ -116,6 +140,127 @@ export function FormResultado(p: Props) {
                 <option value="B">{p.equipeB}</option>
               </select>
               <p className="text-xs text-muted-foreground">No mata-mata não há empate: o coordenador ou o Staff informa quem avança.</p>
+            </div>
+          )}
+        </div>
+      )}
+
+      {lutaEquipes && (
+        <div className="space-y-3">
+          <p className="text-sm font-medium">Combates por categoria de peso</p>
+          <p className="text-xs text-muted-foreground">
+            Os lutadores já vêm da escalação das equipes; troque se alguém lutou em outra categoria neste confronto.
+            Categoria com lutador de um lado só dá a vitória do combate, por W.O., à outra equipe; sem lutador dos dois lados, não há combate.
+          </p>
+          {cats.map((nome, i) => {
+            const n = i + 1;
+            const so = (!!selA[i] && !selB[i]) || (!selA[i] && !!selB[i]);
+            const nenhum = !selA[i] && !selB[i];
+            return (
+              <div key={n} className="space-y-2 rounded-lg border p-3">
+                <p className="text-sm font-medium">Categoria {nome}</p>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <div className="space-y-1">
+                    <Label htmlFor={`tab${n}A`}>{p.equipeA}</Label>
+                    <select
+                      id={`tab${n}A`}
+                      name={`tab${n}A`}
+                      className={estiloSelect}
+                      value={selA[i] ?? ""}
+                      onChange={(e) => setSelA((s) => s.map((x, k) => (k === i ? e.target.value : x)))}
+                    >
+                      <option value="">— (sem lutador)</option>
+                      {(p.atletasA ?? []).map((a) => (
+                        <option key={a.id} value={a.id}>{a.nome}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor={`tab${n}B`}>{p.equipeB}</Label>
+                    <select
+                      id={`tab${n}B`}
+                      name={`tab${n}B`}
+                      className={estiloSelect}
+                      value={selB[i] ?? ""}
+                      onChange={(e) => setSelB((s) => s.map((x, k) => (k === i ? e.target.value : x)))}
+                    >
+                      <option value="">— (sem lutador)</option>
+                      {(p.atletasB ?? []).map((a) => (
+                        <option key={a.id} value={a.id}>{a.nome}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+                {nenhum && <p className="text-xs text-muted-foreground">Sem lutadores: este combate não acontece.</p>}
+                {so && (
+                  <p className="text-xs text-muted-foreground">
+                    Vitória por W.O. de {selA[i] ? p.equipeA : p.equipeB} (sem lutador na outra equipe).
+                  </p>
+                )}
+                {!nenhum && !so && (
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <div className="space-y-1">
+                      <Label htmlFor={`tab${n}Res`}>Vencedor</Label>
+                      <select
+                        id={`tab${n}Res`}
+                        name={`tab${n}Res`}
+                        className={estiloSelect}
+                        value={resCat[i] ?? ""}
+                        onChange={(e) => setResCat((r) => r.map((x, k) => (k === i ? e.target.value : x)))}
+                      >
+                        <option value="">Escolha...</option>
+                        <option value="A">{p.equipeA}</option>
+                        <option value="B">{p.equipeB}</option>
+                      </select>
+                    </div>
+                    <div className="space-y-1">
+                      <Label htmlFor={`tab${n}Forma`}>Forma da vitória</Label>
+                      <select id={`tab${n}Forma`} name={`tab${n}Forma`} className={estiloSelect} defaultValue={v(`tab${n}Forma`)}>
+                        <option value="">Escolha...</option>
+                        {p.formas.map((f) => (
+                          <option key={f.valor} value={f.valor}>{f.rotulo}</option>
+                        ))}
+                        <option value="WO">W.O. (não compareceu)</option>
+                      </select>
+                    </div>
+                    <label className="flex items-center gap-2 text-sm sm:col-span-2">
+                      <input type="checkbox" name={`tab${n}Golden`} defaultChecked={v(`tab${n}Golden`) === "on"} />
+                      Combate decidido no golden score
+                    </label>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+          <p className="text-sm">
+            Placar do confronto: <strong>{p.equipeA} {placarLuta.a} – {placarLuta.b} {p.equipeB}</strong>
+            {placarLuta.faltam > 0 && <span className="text-muted-foreground"> ({placarLuta.faltam} combate(s) sem vencedor)</span>}
+          </p>
+          {(empatouLuta || v("goldenRes")) && (
+            <div className="space-y-2 rounded-lg border p-3">
+              <p className="text-sm font-medium">Combate de desempate (golden score)</p>
+              <p className="text-xs text-muted-foreground">
+                O confronto empatou em combates vencidos; o vencedor do combate de desempate leva o confronto.
+              </p>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <div className="space-y-1">
+                  <Label htmlFor="goldenRes">Vencedor do desempate</Label>
+                  <select id="goldenRes" name="goldenRes" className={estiloSelect} defaultValue={v("goldenRes")}>
+                    <option value="">Escolha...</option>
+                    <option value="A">{p.equipeA}</option>
+                    <option value="B">{p.equipeB}</option>
+                  </select>
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="goldenForma">Forma da vitória</Label>
+                  <select id="goldenForma" name="goldenForma" className={estiloSelect} defaultValue={v("goldenForma")}>
+                    <option value="">Escolha...</option>
+                    {p.formas.map((f) => (
+                      <option key={f.valor} value={f.valor}>{f.rotulo}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
             </div>
           )}
         </div>
@@ -225,7 +370,7 @@ export function FormResultado(p: Props) {
         </div>
       )}
 
-      {p.formato === "LUTA" && (
+      {p.formato === "LUTA" && !lutaEquipes && (
         <div className="space-y-3">
           <div className="space-y-1">
             <Label htmlFor="vencedorLuta">Vencedor</Label>
@@ -244,6 +389,10 @@ export function FormResultado(p: Props) {
               ))}
             </select>
           </div>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" name="goldenLuta" defaultChecked={v("goldenLuta") === "on"} />
+            Luta decidida no golden score
+          </label>
           {forma === "PONTOS" && (
             <div className="flex items-end gap-3">
               <div className="space-y-1">

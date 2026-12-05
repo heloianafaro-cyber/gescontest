@@ -106,7 +106,7 @@ export default async function AgendaDeJogos({
     <main className="space-y-6 p-8">
       <VoltarEvento eventoId={eventoId} />
       <div className="space-y-1">
-        <h1 className="text-xl font-semibold">Agendamento · jogos — {evento.nome}</h1>
+        <h1 className="text-xl font-semibold">Agenda de Competições — {evento.nome}</h1>
         <div className="flex gap-4 text-sm">
           <Link href={`/coordenador/eventos/${eventoId}/agenda`} className="underline">Agendamento</Link>
           <Link href={`/coordenador/eventos/${eventoId}/agenda/distribuir`} className="underline">Distribuir jogos</Link>

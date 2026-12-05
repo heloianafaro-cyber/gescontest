@@ -11,7 +11,7 @@ export default async function PesagemEventos() {
     orderBy: { dataInicio: "desc" },
     include: {
       modalidades: {
-        where: { formatoPlacar: "LUTA", tipo: "INDIVIDUAL" },
+        where: { formatoPlacar: "LUTA" },
         select: { id: true, _count: { select: { equipes: true } } },
       },
     },
@@ -23,7 +23,7 @@ export default async function PesagemEventos() {
       <h1 className="text-xl font-semibold">Pesagem</h1>
       <Link href="/staff" className="text-sm underline">Voltar</Link>
 
-      {comLutas.length === 0 && <p>Nenhum evento com lutas individuais.</p>}
+      {comLutas.length === 0 && <p>Nenhum evento com lutas.</p>}
       <ul className="max-w-xl space-y-2">
         {comLutas.map((e) => {
           const inscritos = e.modalidades.reduce((soma, m) => soma + m._count.equipes, 0);

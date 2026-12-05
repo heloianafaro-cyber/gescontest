@@ -22,7 +22,7 @@ export function duracaoDoJogo(c: {
   return DURACAO_PADRAO_MIN;
 }
 
-export type Periodo = { nome: string; inicioMin: number; fimMin: number; maxJogosPorLocal: number | null };
+export type Periodo = { id?: number; nome: string; inicioMin: number; fimMin: number; maxJogosPorLocal: number | null };
 
 export type JogoAgenda = {
   id: number;
@@ -35,6 +35,7 @@ export type JogoAgenda = {
   descansoMin: number; // descanso mínimo da equipe (da modalidade)
   equipes: number[]; // equipes já conhecidas (no mata-mata as vagas vazias ficam de fora)
   deps: number[]; // jogos que precisam terminar antes
+  periodosPermitidos?: number[] | null; // RN312: períodos que a modalidade pode usar (vazio ou null = todos)
 };
 
 // Algo que já ocupa o calendário (jogo fixo, travado ou já iniciado).
@@ -84,7 +85,7 @@ export function horaParaMinutos(hora: string): number | null {
   return h * 60 + min;
 }
 
-type Janela = { inicio: number; fim: number; max: number | null };
+type Janela = { inicio: number; fim: number; max: number | null; periodoId: number | null };
 
 export function distribuir(entrada: Entrada): { alocados: Alocado[]; pendentes: Pendente[] } {
   const { jogos, ocupacoes, deslocamentoMin } = entrada;
@@ -99,10 +100,15 @@ export function distribuir(entrada: Entrada): { alocados: Alocado[]; pendentes: 
         inicio: paraEpochMin(dia, p.inicioMin, deslocamentoMin),
         fim: paraEpochMin(dia, p.fimMin, deslocamentoMin),
         max: p.maxJogosPorLocal,
+        periodoId: p.id ?? null,
       });
     }
   }
   const maiorJanela = janelas.reduce((m, j) => Math.max(m, j.fim - j.inicio), 0);
+  // RN312: a modalidade só usa os períodos marcados (sem marcação, todos).
+  const permitida = (j: JogoAgenda, w: Janela) =>
+    !j.periodosPermitidos || j.periodosPermitidos.length === 0 || j.periodosPermitidos.includes(w.periodoId ?? -1);
+  const maiorJanelaDe = (j: JogoAgenda) => janelas.reduce((m, w) => (permitida(j, w) ? Math.max(m, w.fim - w.inicio) : m), 0);
 
   // Ocupação por local e por equipe (fixos + os que formos colocando).
   const porLocal = new Map<number, Ocupacao[]>();
@@ -144,6 +150,13 @@ export function distribuir(entrada: Entrada): { alocados: Alocado[]; pendentes: 
       if (w < 0) return null;
       if (s < janelas[w].inicio) s = janelas[w].inicio;
       const proxima = () => (w + 1 < janelas.length ? janelas[w + 1].inicio : null);
+
+      if (!permitida(j, janelas[w])) {
+        const p = proxima();
+        if (p === null) return null;
+        s = p;
+        continue;
+      }
 
       if (s + j.duracaoMin > janelas[w].fim) {
         const p = proxima();
@@ -206,7 +219,7 @@ export function distribuir(entrada: Entrada): { alocados: Alocado[]; pendentes: 
         pendentes.push({ jogoId: j.id, motivo: MOTIVO.SEM_LOCAL });
         return "pendente" as const;
       }
-      if (j.duracaoMin > maiorJanela) {
+      if (j.duracaoMin > maiorJanelaDe(j)) {
         pendentes.push({ jogoId: j.id, motivo: MOTIVO.MUITO_LONGO });
         return "pendente" as const;
       }

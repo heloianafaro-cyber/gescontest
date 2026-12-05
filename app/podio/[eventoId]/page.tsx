@@ -61,7 +61,7 @@ export default async function PodiosDoEvento({ params }: { params: Promise<{ eve
         </div>
         {total > 0 && (
           <p className="text-sm text-muted-foreground">
-            {encerrados} de {total} torneio(s) encerrado(s). O pódio aparece quando todos os jogos do torneio terminam.
+            {encerrados} de {total} torneio(s) encerrado(s). O pódio aparece quando todas as disputas do torneio terminam.
           </p>
         )}
       </header>

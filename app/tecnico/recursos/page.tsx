@@ -45,7 +45,7 @@ export default async function RecursosDoChefe({ searchParams }: { searchParams: 
   return (
     <main className="space-y-8 p-8">
       <div className="space-y-1">
-        <h1 className="text-xl font-semibold">Recursos de jogos</h1>
+        <h1 className="text-xl font-semibold">Recursos</h1>
         <p className="text-sm text-muted-foreground">
           Abra um recurso para contestar a organização ou a atuação da arbitragem em um jogo da sua delegação. Quem decide é
           o coordenador do evento.
@@ -81,9 +81,9 @@ export default async function RecursosDoChefe({ searchParams }: { searchParams: 
       </section>
 
       <section className="space-y-2">
-        <h2 className="font-medium">Jogos da minha delegação</h2>
+        <h2 className="font-medium">Competições da minha delegação</h2>
         {partidas.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Nenhum jogo da sua delegação ainda.</p>
+          <p className="text-sm text-muted-foreground">Nenhuma competição da sua delegação ainda.</p>
         ) : (
           <ul className="divide-y rounded-md border text-sm">
             {partidas.map((p) => {

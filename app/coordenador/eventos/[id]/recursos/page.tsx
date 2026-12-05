@@ -28,7 +28,7 @@ export default async function RecursosDoEvento({
   return (
     <main className="space-y-6 p-8">
       <div className="space-y-1">
-        <h1 className="text-xl font-semibold">Recursos de jogos · {evento.nome}</h1>
+        <h1 className="text-xl font-semibold">Recursos · {evento.nome}</h1>
         <p className="text-sm text-muted-foreground">
           Só o coordenador decide. O Staff vê os recursos, mas não decide. Os recursos nunca são públicos.
         </p>

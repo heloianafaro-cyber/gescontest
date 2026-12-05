@@ -52,7 +52,7 @@ export default async function EditarHorarioDoJogo({
           {disputa.partida?.equipeA?.nome ?? "A definir"} × {disputa.partida?.equipeB?.nome ?? "A definir"} · duração{" "}
           {duracaoMin} min {disputa.travada ? "· travado" : ""}
         </p>
-        <Link href={lista} className="text-sm underline">Voltar para a agenda de jogos</Link>
+        <Link href={lista} className="text-sm underline">Voltar para a agenda de competições</Link>
       </div>
 
       {aviso.ok && <p className="text-sm text-green-700">{aviso.ok}</p>}

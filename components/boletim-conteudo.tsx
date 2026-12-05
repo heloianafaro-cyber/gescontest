@@ -47,7 +47,7 @@ export function BoletimConteudo({ c }: { c: ConteudoBoletim }) {
       <section className="space-y-1">
         <h2 className="text-lg font-semibold">Resumo</h2>
         <p className="text-sm">
-          {r.realizados} jogo(s) realizado(s)
+          {r.realizados} {r.realizados === 1 ? "disputa realizada" : "disputas realizadas"}
           {r.wo > 0 ? `, ${r.wo} por W.O.` : ""}
           {r.anulados > 0 ? `, ${r.anulados} anulado(s)` : ""}
           {r.semResultado > 0 ? `, ${r.semResultado} ainda sem resultado` : ""}

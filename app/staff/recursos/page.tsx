@@ -13,7 +13,7 @@ export default async function RecursosParaStaff() {
   return (
     <main className="space-y-6 p-8">
       <div className="space-y-1">
-        <h1 className="text-xl font-semibold">Recursos de jogos</h1>
+        <h1 className="text-xl font-semibold">Recursos</h1>
         <p className="text-sm text-muted-foreground">Somente leitura. A decisão é do coordenador do evento.</p>
         <Link href="/staff" className="text-sm underline">Voltar</Link>
       </div>

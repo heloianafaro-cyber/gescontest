@@ -13,9 +13,9 @@ export default async function AgendaPublica() {
 
   return (
     <main className="space-y-4 p-8">
-      <h1 className="text-xl font-semibold">Agenda de jogos</h1>
+      <h1 className="text-xl font-semibold">Agenda de competições</h1>
       <p className="max-w-2xl text-sm text-muted-foreground">
-        Escolha um evento para levar os jogos para o Google Agenda, o Outlook ou a agenda do celular.
+        Escolha um evento para levar as competições para o Google Agenda, o Outlook ou a agenda do celular.
       </p>
       <Link href="/" className="text-sm underline">Início</Link>
       {eventos.length === 0 && <p>Nenhum evento cadastrado.</p>}

@@ -8,7 +8,7 @@ import { tabelasDoTorneio, rankingDosMelhores } from "@/modules/torneios/classif
 import { RankingMelhoresTabela } from "@/components/ranking-melhores";
 import { podioDoTorneio } from "@/modules/publico/podio-db";
 import { PodioTorneio } from "@/components/podio-torneio";
-import { pontosTexto } from "@/modules/torneios/exibicao";
+import { pontosTexto, termos } from "@/modules/torneios/exibicao";
 import { marcasDoTorneio } from "@/modules/publico/marcas-db";
 import { provasAgendadas } from "@/modules/publico/provas-db";
 import { chaveDia, horaBahia, rotuloDia } from "@/modules/publico/formato";
@@ -201,9 +201,9 @@ export default async function TorneioPublico({ params }: { params: Promise<{ eve
       {!marcas && (
       <section className="space-y-4">
         <h2 className="text-lg font-semibold">
-          {t.sistemaDisputa === "RODIZIO" ? "Jogos por rodada" : "Jogos e chave"}
+          {t.sistemaDisputa === "RODIZIO" ? `${termos(t.modalidade.formatoPlacar).Jogos} por rodada` : `${termos(t.modalidade.formatoPlacar).Jogos} e chave`}
         </h2>
-        {fases.length === 0 && <p className="text-sm">Os jogos deste torneio ainda não foram gerados.</p>}
+        {fases.length === 0 && <p className="text-sm">Os {termos(t.modalidade.formatoPlacar).jogos} deste torneio ainda não foram gerados.</p>}
         {fases.map((f) => (
           <div key={f.fase} className="space-y-1">
             <h3 className="border-b text-sm font-semibold">{f.fase}</h3>

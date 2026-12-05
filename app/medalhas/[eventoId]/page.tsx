@@ -31,7 +31,7 @@ export default async function QuadroDeMedalhas({
         <h1 className="text-xl font-semibold">Quadro de medalhas — {evento.nome}</h1>
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
           <Link href="/" className="underline">Início</Link>
-          <Link href={`/jogos/${eventoId}`} className="underline">Jogos e resultados</Link>
+          <Link href={`/jogos/${eventoId}`} className="underline">Competições e resultados</Link>
           <Link href={`/classificacao/${eventoId}`} className="underline">Classificação e chaves</Link>
           <Link href={`/podio/${eventoId}`} className="underline">Pódio</Link>
         </div>

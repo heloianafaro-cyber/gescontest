@@ -33,7 +33,7 @@ export async function carregarJogoParaEdicao(eventoId: number, disputaId: number
           duracaoTempoMin: true,
           intervaloTemposMin: true,
           duracaoJogoMin: true,
-          modalidade: { select: { nome: true, descansoEquipeMin: true, locais: { select: { localId: true } } } },
+          modalidade: { select: { nome: true, descansoEquipeMin: true, locais: { select: { localId: true } }, periodos: { select: { periodoId: true } } } },
         },
       },
       partida: {
@@ -56,7 +56,7 @@ export async function carregarJogoParaEdicao(eventoId: number, disputaId: number
       dataInicio: true,
       dataFim: true,
       locais: { orderBy: { nome: "asc" }, select: { id: true, nome: true } },
-      periodos: { select: { horaInicio: true, horaFim: true } },
+      periodos: { select: { id: true, horaInicio: true, horaFim: true } },
     },
   });
   if (!evento) return null;
@@ -133,10 +133,12 @@ export async function carregarJogoParaEdicao(eventoId: number, disputaId: number
   }
 
   // Janelas: períodos do dia em cada dia do evento.
+  const permitidos = d.torneio.modalidade.periodos.map((x) => x.periodoId); // RN312: vazio = todos
   const janelas: { inicio: number; fim: number }[] = [];
   const fimTxt = diaDe(evento.dataFim);
   for (let dia = new Date(`${diaDe(evento.dataInicio)}T00:00:00Z`), n = 0; diaDe(dia) <= fimTxt && n < 60; dia = new Date(dia.getTime() + 86400000), n++) {
     for (const p of evento.periodos) {
+      if (permitidos.length > 0 && !permitidos.includes(p.id)) continue;
       const ini = horaParaMinutos(p.horaInicio);
       const fim = horaParaMinutos(p.horaFim);
       if (ini === null || fim === null || fim <= ini) continue;

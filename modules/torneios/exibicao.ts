@@ -25,6 +25,7 @@ export function pontosTexto(pontos: number, formato: string | null | undefined):
 
 const FORMAS: Record<string, string> = {
   IPPON: "Ippon",
+  IMOBILIZACAO: "Imobilização",
   PONTOS: "Pontos",
   FINALIZACAO: "Finalização",
   DECISAO: "Decisão",
@@ -41,6 +42,7 @@ type PartidaResumo = {
   formaVitoria: string | null;
   penaltisA: number | null;
   penaltisB: number | null;
+  decididoPor?: string | null;
 };
 
 // Texto do resultado ao lado do confronto. Luta: "Vencedor: Fulano" (e "(10x0)" só quando a vitória foi por pontos).
@@ -62,7 +64,12 @@ export function resumoResultado(
     if (p.formaVitoria === "PONTOS" && p.placarA !== null && p.placarB !== null) {
       texto += ` (${venceuA ? p.placarA : p.placarB}x${venceuA ? p.placarB : p.placarA})`;
     }
+    // Luta por equipes: combates vencidos de cada lado (RN307).
+    if (p.formaVitoria !== "PONTOS" && p.placarA !== null && p.placarB !== null) {
+      texto += ` (${venceuA ? p.placarA : p.placarB}x${venceuA ? p.placarB : p.placarA})`;
+    }
     if (p.formaVitoria && FORMAS[p.formaVitoria]) texto += ` · ${FORMAS[p.formaVitoria]}`;
+    if (p.decididoPor === "GOLDEN_SCORE") texto += " · Golden score";
     return texto;
   }
 

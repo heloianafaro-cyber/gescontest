@@ -20,7 +20,7 @@ export default async function ConfiguracaoDoAgendamento({
   const aviso = await searchParams;
   const { evento } = await exigirCoordenadorDoEvento(eventoId);
 
-  const [modalidades, locais] = await Promise.all([
+  const [modalidades, locais, periodos] = await Promise.all([
     prisma.modalidade.findMany({
       where: { eventoId },
       select: {
@@ -29,9 +29,11 @@ export default async function ConfiguracaoDoAgendamento({
         descansoEquipeMin: true,
         mae: { select: { nome: true } },
         locais: { select: { localId: true } },
+        periodos: { select: { periodoId: true } },
       },
     }),
     prisma.local.findMany({ where: { eventoId }, orderBy: { nome: "asc" }, select: { id: true, nome: true } }),
+    prisma.periodoJogos.findMany({ where: { eventoId }, orderBy: { horaInicio: "asc" }, select: { id: true, nome: true, horaInicio: true, horaFim: true } }),
   ]);
 
   const rotulo = (m: (typeof modalidades)[number]) => (m.mae ? `${m.mae.nome} — ${m.nome}` : m.nome);
@@ -56,7 +58,8 @@ export default async function ConfiguracaoDoAgendamento({
             <strong>Descanso:</strong> tempo mínimo, em minutos, entre o fim de um jogo e o início do próximo da mesma
             equipe. Use 0 nas modalidades que não precisam (como natação e xadrez).{" "}
             <strong>Locais:</strong> marque onde cada modalidade pode ser disputada. Modalidade sem nenhum local marcado
-            não é agendada.
+            não é agendada. <strong>Períodos:</strong> marque em quais períodos do dia (turnos) cada modalidade pode ser
+            agendada; com todos marcados, a modalidade usa qualquer período. Pelo menos um deve ficar marcado.
           </p>
 
           {locais.length === 0 && (
@@ -75,11 +78,19 @@ export default async function ConfiguracaoDoAgendamento({
                   {locais.map((l) => (
                     <th key={l.id} className="px-3 py-1 text-center font-medium">{l.nome}</th>
                   ))}
+                  {periodos.map((q, i) => (
+                    <th key={`p${q.id}`} className={`px-3 py-1 text-center font-medium ${i === 0 ? "border-l" : ""}`}>
+                      {q.nome}
+                      <span className="block text-xs font-normal text-muted-foreground">{q.horaInicio}–{q.horaFim}</span>
+                    </th>
+                  ))}
                 </tr>
               </thead>
               <tbody>
                 {ordenadas.map((m) => {
                   const marcados = new Set(m.locais.map((x) => x.localId));
+                  const livre = m.periodos.length === 0; // sem restrição = todos os períodos
+                  const periodosMarcados = new Set(m.periodos.map((x) => x.periodoId));
                   return (
                     <tr key={m.id} className="border-b">
                       <td className="py-1 pr-4">{rotulo(m)}</td>
@@ -103,6 +114,17 @@ export default async function ConfiguracaoDoAgendamento({
                             value={`${m.id}:${l.id}`}
                             defaultChecked={marcados.has(l.id)}
                             aria-label={`${rotulo(m)} em ${l.nome}`}
+                          />
+                        </td>
+                      ))}
+                      {periodos.map((q, i) => (
+                        <td key={`p${q.id}`} className={`px-3 py-1 text-center ${i === 0 ? "border-l" : ""}`}>
+                          <input
+                            type="checkbox"
+                            name="mp"
+                            value={`${m.id}:${q.id}`}
+                            defaultChecked={livre || periodosMarcados.has(q.id)}
+                            aria-label={`${rotulo(m)} no período ${q.nome}`}
                           />
                         </td>
                       ))}

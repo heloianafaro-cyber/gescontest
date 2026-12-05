@@ -54,7 +54,7 @@ export default async function ClassificacaoDoEvento({ params }: { params: Promis
         <h1 className="text-xl font-semibold">Classificação e chaves — {evento.nome}</h1>
         <div className="flex gap-4 text-sm">
           <Link href="/" className="underline">Início</Link>
-          <Link href={`/jogos/${eventoId}`} className="underline">Jogos e resultados</Link>
+          <Link href={`/jogos/${eventoId}`} className="underline">Competições e resultados</Link>
           <Link href={`/podio/${eventoId}`} className="underline">Pódio</Link>
           <Link href={`/medalhas/${eventoId}`} className="underline">Quadro de medalhas</Link>
         </div>

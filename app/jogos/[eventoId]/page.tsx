@@ -30,7 +30,7 @@ export default async function JogosPublicos({
   const provasTodas = await provasAgendadas({ eventoId });
   const categoriasDoEvento = CATEGORIAS.filter((c) => todosOsJogos.some((j) => j.categoria === c.valor) || (c.valor === "PROVAS" && provasTodas.length > 0));
   const todos = categoriaEscolhida ? todosOsJogos.filter((j) => j.categoria === categoriaEscolhida) : todosOsJogos;
-  const tituloPagina = categoriaEscolhida ? dadosDaCategoria(categoriaEscolhida).titulo : "Jogos e resultados";
+  const tituloPagina = categoriaEscolhida ? dadosDaCategoria(categoriaEscolhida).titulo : "Competições e resultados";
   const modalidadeEscolhida = Number(filtro.modalidade) || null;
   const torneioEscolhido = Number(filtro.torneio) || null;
   const diaEscolhido = /^\d{4}-\d{2}-\d{2}$/.test(filtro.dia ?? "") ? (filtro.dia as string) : null;
@@ -100,7 +100,7 @@ export default async function JogosPublicos({
         </div>
       </header>
 
-      {todos.length === 0 && provasTodas.length === 0 && <p className="text-sm">Os jogos deste evento ainda não foram divulgados.</p>}
+      {todos.length === 0 && provasTodas.length === 0 && <p className="text-sm">As competições deste evento ainda não foram divulgadas.</p>}
 
       {(todos.length > 0 || provasTodas.length > 0) && (
         <nav className="space-y-2 rounded-lg border p-3 text-sm" aria-label="Filtros">
@@ -160,7 +160,7 @@ export default async function JogosPublicos({
         </nav>
       )}
 
-      {(todos.length > 0 || provasTodas.length > 0) && jogos.length === 0 && provas.length === 0 && <p className="text-sm">Nenhum jogo com esses filtros.</p>}
+      {(todos.length > 0 || provasTodas.length > 0) && jogos.length === 0 && provas.length === 0 && <p className="text-sm">Nenhuma competição com esses filtros.</p>}
 
       {chaves.map((k) => (
         <section key={k} className="space-y-1">

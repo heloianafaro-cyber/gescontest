@@ -60,6 +60,7 @@ enum TipoJogo {
 
 enum FormaVitoria {
   IPPON
+  IMOBILIZACAO
   PONTOS
   FINALIZACAO
   DECISAO
@@ -347,6 +348,7 @@ model Modalidade {
   descansoEquipeMin Int  @default(30) @map("descanso_equipe_min") 
   // RN210: descanso mínimo entre dois jogos da mesma equipe (0 = sem descanso)
   locais            ModalidadeLocal[]
+  periodos              ModalidadePeriodo[] // RN312: períodos permitidos (nenhum = todos)
 
   @@map("modalidade")
 }
@@ -415,6 +417,9 @@ model Torneio {
   janelaFim             DateTime? @map("janela_fim")      // provas de marca: fim do horário
   janelaLocalId         Int?      @map("janela_local_id") // local da prova (um local do evento)
 
+  toleranciaPesoKg      Decimal? @map("tolerancia_peso_kg") @db.Decimal(4, 1) // RN313: luta por equipes, opcional
+  categoriasEquipe      Json?    @map("categorias_equipe") // luta por equipes (RN305): categorias de peso do confronto, ex.: [{nome:"-60 kg",min:null,max:60},...]
+
   disputas      Disputa[]
   participantes TorneioEquipe[]
 
@@ -451,6 +456,8 @@ model PeriodoJogos {
   horaInicio       String @map("hora_inicio") // "HH:MM"
   horaFim          String @map("hora_fim")    // "HH:MM"
   maxJogosPorLocal Int?   @map("max_jogos_por_local") // vazio = quantos couberem
+
+  modalidades ModalidadePeriodo[]
 
   @@map("periodo_jogos")
 }
@@ -507,6 +514,7 @@ model Partida {
   vencedorId  Int?    @map("vencedor_id") // usado nas lutas, onde o placar pode não existir
   vencedor    Equipe? @relation("PartidaVencedor", fields: [vencedorId], references: [id], onDelete: SetNull)
   formaVitoria FormaVitoria? @map("forma_vitoria") // só lutas
+  corJudogiA  String? @map("cor_judogi_a") // RN310: "AZUL" ou "BRANCO" (o lado B usa a outra)
   cartaoAmaA  Int     @default(0) @map("cartao_ama_a")
   cartaoAmaB  Int     @default(0) @map("cartao_ama_b")
   cartaoVerA  Int     @default(0) @map("cartao_ver_a")
@@ -616,6 +624,7 @@ model EquipeAtleta {
   pesoConfirmado  Boolean @default(false) @map("peso_confirmado") // Staff confirma na pesagem oficial
   faixa           String? // só lutas com categoria por faixa: informada na inscrição (Staff pode corrigir na pesagem)
   tabuleiro        Int? // ordem de escalação no xadrez por equipes (RN295)
+  toleranciaKg    Decimal? @map("tolerancia_kg") @db.Decimal(4, 1) // RN313: tolerância aplicada na pesagem da equipe de luta
   atleta          Usuario @relation(fields: [atletaId], references: [id], onDelete: Cascade)
   equipe          Equipe  @relation(fields: [equipeId, modalidadeId], references: [id, modalidadeId], onDelete: Cascade)
 
@@ -822,8 +831,21 @@ model PartidaTabuleiro {
   atletaAId Int?    @map("atleta_a_id")
   atletaBId Int?    @map("atleta_b_id")
   resultado String? // "A", "B" ou "EMPATE" (RN296)
+  forma     FormaVitoria? // luta por equipes (RN307): como o combate foi vencido
+  goldenScore Boolean @default(false) @map("golden_score") // RN311: combate decidido no golden score
   partida   Partida @relation(fields: [partidaId], references: [disputaId], onDelete: Cascade)
 
   @@id([partidaId, tabuleiro])
   @@map("partida_tabuleiro")
+}
+
+// RN312: períodos do dia em que a modalidade pode ser agendada. Sem nenhuma linha, a modalidade usa todos os períodos.
+model ModalidadePeriodo {
+  modalidadeId Int          @map("modalidade_id")
+  periodoId    Int          @map("periodo_id")
+  modalidade   Modalidade   @relation(fields: [modalidadeId], references: [id], onDelete: Cascade)
+  periodo      PeriodoJogos @relation(fields: [periodoId], references: [id], onDelete: Cascade)
+
+  @@id([modalidadeId, periodoId])
+  @@map("modalidade_periodo")
 }

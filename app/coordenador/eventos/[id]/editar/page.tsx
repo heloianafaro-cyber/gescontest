@@ -36,7 +36,7 @@ export default async function EditarEvento({ params }: { params: Promise<{ id: s
     ["listas", "Listas de atletas"],
     ["agenda", "Agendamento"],
     ["boletins", "Boletins"],
-    ["recursos", recursosAbertos > 0 ? `Recursos de jogos (${recursosAbertos} em análise)` : "Recursos de jogos"],
+    ["recursos", recursosAbertos > 0 ? `Recursos (${recursosAbertos} em análise)` : "Recursos"],
   ];
   if (evento.pedeDadosBancarios) links.push(["dados-bancarios", "Dados bancários"]);
 

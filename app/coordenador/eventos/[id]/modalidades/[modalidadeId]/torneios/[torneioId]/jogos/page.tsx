@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { sortearJudogiPendentes } from "@/modules/torneios/judogi-db";
+import { corOposta, rotuloCor, type CorJudogi } from "@/modules/torneios/judogi";
 import { exigirCoordenadorDoEvento } from "@/modules/eventos/acesso";
 import { gerarJogos } from "@/modules/torneios/acoes-jogos";
 import { gerarRepescagem } from "@/modules/torneios/acoes-repescagem";
@@ -41,6 +43,8 @@ export default async function Jogos({
   });
   if (!torneio) notFound();
   const tm = termos(torneio.modalidade.formatoPlacar);
+
+  await sortearJudogiPendentes({ torneioId });
 
   const disputas = await prisma.disputa.findMany({
     where: { torneioId },
@@ -194,6 +198,11 @@ export default async function Jogos({
                   {vaga(d.partida?.equipeA, d.partida?.origemAId, d.partida?.origemPerdedor, d.partida?.origemGrupoA, d.partida?.origemPosA, d.partida?.origemMelhorA)}{" "}
                   <span className="text-muted-foreground">x</span>{" "}
                   {vaga(d.partida?.equipeB, d.partida?.origemBId, d.partida?.origemPerdedor, d.partida?.origemGrupoB, d.partida?.origemPosB, d.partida?.origemMelhorB)}
+                  {d.partida?.corJudogiA && (
+                    <span className="ml-2 text-xs text-muted-foreground">
+                      (judogi: {rotuloCor(d.partida.corJudogiA)} / {rotuloCor(corOposta(d.partida.corJudogiA as CorJudogi))})
+                    </span>
+                  )}
                   {resumoResultado(torneio.modalidade.formatoPlacar === "MENTE" && torneio.tabuleiros != null ? "MENTE_EQUIPES" : torneio.modalidade.formatoPlacar, d.status, d.partida, d.partida?.equipeA?.nome, d.partida?.equipeB?.nome) && (
                     <span className="ml-2 font-medium">
                       {resumoResultado(torneio.modalidade.formatoPlacar === "MENTE" && torneio.tabuleiros != null ? "MENTE_EQUIPES" : torneio.modalidade.formatoPlacar, d.status, d.partida, d.partida?.equipeA?.nome, d.partida?.equipeB?.nome)}

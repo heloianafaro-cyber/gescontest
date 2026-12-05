@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { torneioSchema, sistemasDoFormato, VARIANTES_ELIMINATORIO, TERCEIRO_LUGAR } from "./schemas-estrutura";
+import { lerCategorias, type CategoriaEquipe } from "../torneios/judo-equipes";
 
 export type DadosTorneio = z.infer<typeof torneioSchema>;
 
@@ -47,6 +48,21 @@ export function montarDados(formato: string | null, d: DadosTorneio, cfg: Config
     tabuleiros = d.tabuleiros;
     criterioPrincipal = d.criterioPrincipal ?? "MATCH";
     if (criterioPrincipal !== "MATCH" && criterioPrincipal !== "TABULEIRO") return { erro: "Critério principal inválido." };
+  }
+
+  // Luta por equipes (RN305-RN308): judô, karatê etc. disputados em equipe; cada categoria de peso é um combate.
+  const equipesLuta = formato === "LUTA" && cfg.tipo === "COLETIVA";
+  let categoriasEquipe: CategoriaEquipe[] | null = null;
+  if (equipesLuta) {
+    if (!cfg.catPeso) return { erro: "A luta por equipes precisa de categorias por peso: marque \"peso\" nos critérios da modalidade." };
+    if (d.absoluto) return { erro: "A luta por equipes não tem torneio absoluto." };
+    if (d.sistemaDisputa === "MISTO") return { erro: "Sistema inválido para esta modalidade." };
+    const lidas = lerCategorias(d.categoriasEquipe ?? "");
+    if ("erro" in lidas) return { erro: lidas.erro };
+    categoriasEquipe = lidas.categorias;
+    if (d.toleranciaPesoKg !== undefined && (d.toleranciaPesoKg < 0 || d.toleranciaPesoKg > 10)) {
+      return { erro: "A tolerância de peso deve ficar entre 0 e 10 kg." };
+    }
   }
 
   // Misto (grupos + mata-mata)
@@ -160,7 +176,9 @@ export function montarDados(formato: string | null, d: DadosTorneio, cfg: Config
       sistemaDisputa: d.sistemaDisputa,
       turnos,
       rodadasSuico: suico ? (d.rodadasSuico ?? null) : null,
-      tabuleiros,
+      tabuleiros: categoriasEquipe ? categoriasEquipe.length : tabuleiros, // na luta por equipes, o nº da "posição" é a categoria
+      ...(categoriasEquipe ? { categoriasEquipe } : {}),
+      toleranciaPesoKg: categoriasEquipe && d.toleranciaPesoKg ? d.toleranciaPesoKg : null,
       criterioPrincipal,
       variante,
       terceiroLugar,
@@ -186,8 +204,8 @@ export function montarDados(formato: string | null, d: DadosTorneio, cfg: Config
       duracaoJogoMin,
       intervaloJogosMin: temJogos ? (d.intervaloJogosMin ?? 10) : 10,
       absoluto,
-      pesoMin: usaPeso ? (d.pesoMin ?? null) : null,
-      pesoMax: usaPeso ? (d.pesoMax ?? null) : null,
+      pesoMin: usaPeso && !equipesLuta ? (d.pesoMin ?? null) : null,
+      pesoMax: usaPeso && !equipesLuta ? (d.pesoMax ?? null) : null,
       naipe: d.naipe ?? null,
       idadeMin: usaIdade ? (d.idadeMin ?? null) : null,
       idadeMax: usaIdade ? (d.idadeMax ?? null) : null,

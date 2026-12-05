@@ -1,5 +1,7 @@
 import { prisma } from "@/lib/prisma";
-import { interpretarResultado, type EntradaResultado, type Lado } from "./resultado";
+import { interpretarResultado, type EntradaResultado, type Lado, type ResultadoValido } from "./resultado";
+import { categoriasDoJson } from "./judo-equipes";
+import { interpretarConfronto, type LinhaCombate } from "./confronto-luta";
 import { planejarVagas } from "./vagas";
 import { preencherClassificados } from "./classificacao-db";
 import { interpretarTabuleiros, type LinhaTabuleiro, type ResultadoTabuleiro } from "./tabuleiros";
@@ -11,6 +13,7 @@ type Tx = Omit<typeof prisma, "$connect" | "$disconnect" | "$on" | "$transaction
 
 export const FORMAS_LUTA = [
   { valor: "IPPON", rotulo: "Ippon" },
+  { valor: "IMOBILIZACAO", rotulo: "Imobilização" },
   { valor: "PONTOS", rotulo: "Pontos" },
   { valor: "FINALIZACAO", rotulo: "Finalização" },
   { valor: "DECISAO", rotulo: "Decisão" },
@@ -259,6 +262,45 @@ export async function aplicarAcao(disputaId: number, papel: Papel, formData: For
       placarMente = [rt.placarA, rt.placarB];
     }
   }
+  // RN307-RN309: luta por equipes. O resultado vem categoria a categoria; o placar guarda os combates vencidos.
+  const catsLuta = t.modalidade.formatoPlacar === "LUTA" ? categoriasDoJson(t.categoriasEquipe) : [];
+  const lutaEquipes = catsLuta.length > 0;
+  let confrontoLuta: ResultadoValido | null = null;
+  let combatesLuta: LinhaCombate[] = [];
+  if (lutaEquipes && acao === "encerrar") {
+    const idAtleta = (v: FormDataEntryValue | null) => {
+      const n = numero(v);
+      return n !== null && Number.isInteger(n) && n > 0 ? n : null;
+    };
+    const linhas: LinhaCombate[] = [];
+    for (let n = 1; n <= catsLuta.length; n++) {
+      linhas.push({
+        categoria: n,
+        atletaAId: idAtleta(formData.get(`tab${n}A`)),
+        atletaBId: idAtleta(formData.get(`tab${n}B`)),
+        vencedor: lado(formData.get(`tab${n}Res`)),
+        forma: String(formData.get(`tab${n}Forma`) ?? "") || null,
+        golden: formData.get(`tab${n}Golden`) === "on",
+      });
+    }
+    const doLado = async (equipeId: number) =>
+      new Map((await prisma.equipeAtleta.findMany({ where: { equipeId }, select: { atletaId: true, pesoKg: true, toleranciaKg: true } })).map((x) => [x.atletaId, x.pesoKg != null ? Number(x.pesoKg) - Number(x.toleranciaKg ?? 0) : null]));
+    const [pesosA, pesosB] = await Promise.all([doLado(p.equipeAId), doLado(p.equipeBId)]);
+    for (const l of linhas) {
+      if ((l.atletaAId !== null && !pesosA.has(l.atletaAId)) || (l.atletaBId !== null && !pesosB.has(l.atletaBId))) {
+        return { erro: `Categoria ${catsLuta[l.categoria - 1].nome}: o atleta escolhido não pertence à equipe.` };
+      }
+    }
+    const pesos = new Map<number, number | null>([...pesosA, ...pesosB]);
+    const rc = interpretarConfronto(catsLuta, linhas, { vencedor: lado(formData.get("goldenRes")), forma: String(formData.get("goldenForma") ?? "") || null }, pesos);
+    if ("erro" in rc) return { erro: rc.erro };
+    combatesLuta = rc.combates;
+    confrontoLuta = {
+      placarA: rc.placarA, placarB: rc.placarB, vencedor: rc.vencedor,
+      forma: rc.formaDesempate, decididoPor: rc.desempate ? "GOLDEN_SCORE" : null,
+      penaltisA: null, penaltisB: null, sets: [], woLado: null,
+    };
+  }
   const entrada: EntradaResultado = {
     formato: t.modalidade.formatoPlacar,
     mataMata,
@@ -278,9 +320,18 @@ export async function aplicarAcao(disputaId: number, papel: Papel, formData: For
     forma: String(formData.get("forma") ?? "") || null,
     woLado: lado(formData.get("woLado")),
   };
-  const r = interpretarResultado(entrada);
+  const r = confrontoLuta ? { resultado: confrontoLuta } : interpretarResultado(entrada);
   if ("erro" in r) return { erro: r.erro };
   const v = r.resultado;
+  // W.O. no confronto por equipes: a equipe que compareceu vence todas as categorias.
+  if (lutaEquipes && acao === "wo") {
+    v.placarA = v.vencedor === "A" ? catsLuta.length : 0;
+    v.placarB = v.vencedor === "B" ? catsLuta.length : 0;
+  }
+  // RN311: qualquer luta individual pode ser decidida no golden score.
+  if (!lutaEquipes && t.modalidade.formatoPlacar === "LUTA" && acao === "encerrar" && formData.get("goldenLuta") === "on") {
+    v.decididoPor = "GOLDEN_SCORE";
+  }
   const idLado = (l: Lado | null) => (l === "A" ? p.equipeAId : l === "B" ? p.equipeBId : null);
 
   await prisma.$transaction(async (tx) => {
@@ -307,6 +358,19 @@ export async function aplicarAcao(disputaId: number, papel: Papel, formData: For
           atletaAId: l.atletaAId,
           atletaBId: l.atletaBId,
           resultado: l.resultado,
+        })),
+      });
+    }
+    if (lutaEquipes && acao === "encerrar") {
+      await tx.partidaTabuleiro.createMany({
+        data: combatesLuta.map((c) => ({
+          partidaId: d.id,
+          tabuleiro: c.categoria,
+          atletaAId: c.atletaAId,
+          atletaBId: c.atletaBId,
+          resultado: c.vencedor,
+          forma: (c.forma as never) ?? null,
+          goldenScore: !!c.golden,
         })),
       });
     }

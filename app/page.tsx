@@ -10,7 +10,7 @@ export const instant = false;
 export const metadata: Metadata = {
   title: "GesContest · Eventos esportivos escolares",
   description:
-    "Gestão de eventos esportivos escolares: jogos, resultados, classificação, pódio e boletins, com consulta pública e gratuita.",
+    "Gestão de eventos esportivos escolares: competições, resultados, classificação, pódio e boletins, com consulta pública e gratuita.",
 };
 
 const datas = (d: Date) => d.toLocaleDateString("pt-BR", { timeZone: "UTC" });
@@ -80,9 +80,9 @@ export default async function Home() {
           </nav>
 
           <section className="space-y-1">
-            <h2 className="text-lg font-semibold">Jogos de hoje</h2>
+            <h2 className="text-lg font-semibold">Competições de hoje</h2>
             {deHoje.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Não há jogos hoje.</p>
+              <p className="text-sm text-muted-foreground">Não há competições hoje.</p>
             ) : (
               <ul>{deHoje.map((j) => <JogoLinha key={j.id} jogo={j} />)}</ul>
             )}
@@ -90,7 +90,7 @@ export default async function Home() {
 
           {proximos.length > 0 && (
             <section className="space-y-1">
-              <h2 className="text-lg font-semibold">Próximos jogos</h2>
+              <h2 className="text-lg font-semibold">Próximas competições</h2>
               <ul>
                 {proximos.map((j) => (
                   <JogoLinha key={j.id} jogo={j} />

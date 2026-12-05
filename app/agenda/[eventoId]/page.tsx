@@ -108,7 +108,7 @@ export default async function AgendaDoEventoPublica({ params }: { params: Promis
           ))}
         </div>
         <p className="text-xs text-muted-foreground">
-          O calendário da delegação inclui os jogos dela em todos os eventos. Os calendários mostram só nomes de equipes.
+          O calendário da delegação inclui as competições dela em todos os eventos. Os calendários mostram só nomes de equipes.
         </p>
       </section>
     </main>

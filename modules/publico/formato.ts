@@ -47,6 +47,7 @@ export type JogoResultado = {
 
 const FORMAS: Record<string, string> = {
   IPPON: "Ippon",
+  IMOBILIZACAO: "Imobilização",
   PONTOS: "Pontos",
   FINALIZACAO: "Finalização",
   DECISAO: "Decisão",
@@ -64,7 +65,11 @@ export function textoResultado(j: JogoResultado): { principal: string; detalhe: 
   // ENCERRADA
   if (j.formato === "LUTA") {
     const forma = j.formaVitoria ? (FORMAS[j.formaVitoria] ?? j.formaVitoria) : "";
-    return { principal: j.vencedorNome ? `Vitória de ${j.vencedorNome}` : "Encerrado", detalhe: forma };
+    const partes: string[] = [];
+    if (j.formaVitoria !== "PONTOS" && j.placarA !== null && j.placarB !== null) partes.push(`${j.placarA} × ${j.placarB}`);
+    if (forma) partes.push(forma);
+    if (j.decididoPor === "GOLDEN_SCORE") partes.push("golden score");
+    return { principal: j.vencedorNome ? `Vitória de ${j.vencedorNome}` : "Encerrado", detalhe: partes.join(", ") };
   }
   if (j.formato === "MENTE" && j.porEquipes) {
     const meios = (n: number) => (n % 2 === 0 ? String(n / 2) : n < 2 ? "½" : `${Math.floor(n / 2)}½`);

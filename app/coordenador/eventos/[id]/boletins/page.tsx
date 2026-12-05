@@ -89,21 +89,21 @@ export default async function Boletins({
         <div className="rounded-lg border border-amber-300 p-3 text-sm">
           <p className="font-medium">Recomendado: divulgar o boletim</p>
           <p>
-            Todos os jogos e provas terminaram em {recomendados.map(diaCurto).join(", ")}. Gere o boletim do dia, revise e publique.
+            Todas as disputas e provas terminaram em {recomendados.map(diaCurto).join(", ")}. Gere o boletim do dia, revise e publique.
           </p>
         </div>
       )}
 
       <section className="space-y-2">
         <h2 className="font-medium">Boletins diários</h2>
-        {dias.length === 0 && <p className="text-sm">Ainda não há jogos ou provas com horário neste evento.</p>}
+        {dias.length === 0 && <p className="text-sm">Ainda não há disputas ou provas com horário neste evento.</p>}
         <ul className="space-y-2">
           {dias.map((d) => (
             <li key={d.dia} className="space-y-1 rounded-lg border p-3 text-sm">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <span className="font-medium capitalize">{rotuloDia(d.dia)}</span>
                 <span className={d.completo ? "text-green-700" : "text-muted-foreground"}>
-                  {d.terminados} de {d.total} jogo(s) e prova(s) com resultado{d.completo ? " · dia completo" : ""}
+                  {d.terminados} de {d.total} disputa(s) e prova(s) com resultado{d.completo ? " · dia completo" : ""}
                 </span>
               </div>
               <div className="flex flex-wrap items-center gap-3">
@@ -129,7 +129,7 @@ export default async function Boletins({
       <section className="space-y-2">
         <h2 className="font-medium">Boletim final</h2>
         <p className="text-sm text-muted-foreground">
-          Resultados, classificações e pódios de todo o evento. {geral.terminados} de {geral.total} jogo(s) e prova(s) com resultado.
+          Resultados, classificações e pódios de todo o evento. {geral.terminados} de {geral.total} disputa(s) e prova(s) com resultado.
         </p>
         <div className="flex flex-wrap items-center gap-3 text-sm">
           {(!final || final.status === "RASCUNHO") && geral.terminados > 0 && (

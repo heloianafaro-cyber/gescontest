@@ -175,6 +175,8 @@ export const torneioSchema = z.object({
   turnos: inteiroOpcional("Turnos"),
   rodadasSuico: inteiroOpcional("Rodadas do suíço"),
   tabuleiros: inteiroOpcional("Número de tabuleiros"),
+  toleranciaPesoKg: decimalOpcional("Tolerância de peso"),
+  categoriasEquipe: textoOpcional, // luta por equipes (RN305): categorias de peso do confronto, uma por linha
   criterioPrincipal: textoOpcional,
   variante: textoOpcional,
   terceiroLugar: textoOpcional,

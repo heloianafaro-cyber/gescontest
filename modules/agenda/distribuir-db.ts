@@ -47,9 +47,9 @@ export async function calcularDistribuicao(eventoId: number, modo: ModoDistribui
     select: {
       dataInicio: true,
       dataFim: true,
-      periodos: { select: { nome: true, horaInicio: true, horaFim: true, maxJogosPorLocal: true } },
+      periodos: { select: { id: true, nome: true, horaInicio: true, horaFim: true, maxJogosPorLocal: true } },
       locais: { select: { id: true, nome: true } },
-      modalidades: { select: { id: true, descansoEquipeMin: true, locais: { select: { localId: true } } } },
+      modalidades: { select: { id: true, descansoEquipeMin: true, locais: { select: { localId: true } }, periodos: { select: { periodoId: true } } } },
     },
   });
   if (!evento) return null;
@@ -100,6 +100,7 @@ export async function calcularDistribuicao(eventoId: number, modo: ModoDistribui
 
   const descansoDaModalidade = new Map(evento.modalidades.map((m) => [m.id, m.descansoEquipeMin]));
   const locaisPorModalidade = new Map(evento.modalidades.map((m) => [m.id, m.locais.map((l) => l.localId)]));
+  const periodosPorModalidade = new Map(evento.modalidades.map((m) => [m.id, m.periodos.map((x) => x.periodoId)]));
   const nomeLocal = new Map(evento.locais.map((l) => [l.id, l.nome]));
 
   const periodos: Periodo[] = [];
@@ -107,7 +108,7 @@ export async function calcularDistribuicao(eventoId: number, modo: ModoDistribui
     const ini = horaParaMinutos(p.horaInicio);
     const fim = horaParaMinutos(p.horaFim);
     if (ini === null || fim === null || fim <= ini) continue;
-    periodos.push({ nome: p.nome, inicioMin: ini, fimMin: fim, maxJogosPorLocal: p.maxJogosPorLocal });
+    periodos.push({ id: p.id, nome: p.nome, inicioMin: ini, fimMin: fim, maxJogosPorLocal: p.maxJogosPorLocal });
   }
 
   // Quais jogos vamos (re)distribuir e quais ficam como estão.
@@ -177,6 +178,7 @@ export async function calcularDistribuicao(eventoId: number, modo: ModoDistribui
       descansoMin: descansoDaModalidade.get(d.torneio.modalidadeId) ?? 0,
       equipes: [d.partida?.equipeAId, d.partida?.equipeBId].filter((x): x is number => typeof x === "number"),
       deps: [...deps],
+      periodosPermitidos: periodosPorModalidade.get(d.torneio.modalidadeId) ?? null,
     };
   });
 

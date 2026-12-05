@@ -58,6 +58,7 @@ export function FormTorneio({ acao, rotuloBotao, formato, config = configPadrao,
     estado.valores?.[campo] ?? torneio?.[campo] ?? padrao;
 
   const equipes = formato === "MENTE" && porEquipes;
+  const equipesLuta = formato === "LUTA" && porEquipes; // RN305: luta por equipes
   const sistemas = sistemasDoFormato(formato).filter((s) => !(equipes && s.valor === "SUICO")); // suíço por equipes: etapa futura
   const [sistema, setSistema] = useState(
     valor("sistemaDisputa", sistemas.length === 1 ? sistemas[0].valor : "")
@@ -144,6 +145,36 @@ export function FormTorneio({ acao, rotuloBotao, formato, config = configPadrao,
             </select>
             <p className="text-xs text-muted-foreground">O outro critério entra como desempate, depois o confronto direto.</p>
           </div>
+        </div>
+      )}
+
+      {equipesLuta && (
+        <div className="space-y-3 rounded-md border p-3">
+          <p className="text-sm font-medium">Confronto por equipes (um combate por categoria)</p>
+          <div className="space-y-1">
+            <Label htmlFor="categoriasEquipe">Categorias de peso do confronto (kg)</Label>
+            <textarea
+              id="categoriasEquipe"
+              name="categoriasEquipe"
+              rows={6}
+              required
+              defaultValue={valor("categoriasEquipe", "-60\n-66\n-73\n-81\n+81")}
+              className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:ring-2"
+            />
+            <p className="text-xs text-muted-foreground">
+              Uma por linha, da mais leve à mais pesada (de 2 a 10). <strong>-66</strong> = até 66 kg;{" "}
+              <strong>66-73</strong> = acima de 66 até 73 kg; <strong>+81</strong> = acima de 81 kg. Sem buracos entre as categorias.
+              O chefe escala um lutador por categoria; a categoria sem lutador dá a vitória do combate à outra equipe (W.O.).
+              O confronto é decidido pelo maior número de combates vencidos; em caso de empate, por um combate de desempate (golden score).
+            </p>
+          </div>
+          <Numero
+            campo="toleranciaPesoKg"
+            rotulo="Tolerância de peso (kg), opcional"
+            valor={valor("toleranciaPesoKg", "")}
+            passo="0.1"
+            dica="Para atletas que também lutaram no individual deste evento (ex.: 2 kg acima do limite da categoria). Vazio = sem tolerância."
+          />
         </div>
       )}
 
@@ -336,7 +367,7 @@ export function FormTorneio({ acao, rotuloBotao, formato, config = configPadrao,
         </div>
       )}
 
-      {formato === "LUTA" && (
+      {formato === "LUTA" && !equipesLuta && (
         <div className="space-y-3">
           <label className="flex items-center gap-2 text-sm">
             <input
