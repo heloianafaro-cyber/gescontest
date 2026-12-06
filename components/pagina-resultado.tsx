@@ -175,7 +175,7 @@ export async function PaginaResultado({ disputaId, eventoId, papel, voltar, acao
 
       {papel === "COORDENADOR" && (d.status === "ENCERRADA" || d.status === "WO") && (
         <p className="max-w-lg text-xs text-muted-foreground">
-          Ao corrigir, as vagas dos jogos seguintes são atualizadas. Se algum deles já tiver resultado, confira-o depois.
+          Ao corrigir, as vagas dos confrontos seguintes da chave são atualizadas. Se algum deles já tiver resultado, confira-o depois.
         </p>
       )}
     </main>

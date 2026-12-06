@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { exigirCoordenadorDoEvento } from "@/modules/eventos/acesso";
 import { tabelasDoTorneio, rankingDosMelhores } from "@/modules/torneios/classificacao-db";
-import { pontosTexto } from "@/modules/torneios/exibicao";
+import { pontosTexto, termos } from "@/modules/torneios/exibicao";
 import { RankingMelhoresTabela } from "@/components/ranking-melhores";
 import { salvarDesempate } from "@/modules/torneios/acoes-classificacao";
 import { Button } from "@/components/ui/button";
@@ -45,7 +45,7 @@ export default async function Classificacao({
     <main className="space-y-6 p-8">
       <VoltarEvento eventoId={eventoId} />
       <h1 className="text-xl font-semibold">Classificação · {t.nome}</h1>
-      <Link href={voltar} className="text-sm underline">Voltar aos jogos</Link>
+      <Link href={voltar} className="text-sm underline">Voltar aos {termos(t.modalidade.formatoPlacar).jogos}</Link>
 
       {erro && <p className="text-sm text-red-600">{erro}</p>}
       {ok && <p className="text-sm text-green-700">Ordem de desempate salva.</p>}
