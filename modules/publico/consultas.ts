@@ -15,6 +15,7 @@ export type JogoPublico = {
   equipeB: string;
   resultado: JogoResultado;
   categoria: Categoria; // RN280
+  corJudogiA?: string | null; // RN321: cor do judogi da equipe A (a B usa a oposta); só em combates
 };
 
 // Só nomes de equipes (RN215). Provas de marca (sem partida) ainda não entram.
@@ -42,6 +43,7 @@ const selecao = {
       penaltisA: true,
       penaltisB: true,
       formaVitoria: true,
+      corJudogiA: true,
       equipeA: { select: { nome: true } },
       equipeB: { select: { nome: true } },
       vencedor: { select: { nome: true } },
@@ -74,6 +76,7 @@ function paraJogo(d: Linha): JogoPublico {
     torneioId: d.torneioId,
     fase: d.fase,
     categoria: categoriaDoFormato(mod.formatoPlacar, mod.tipoJogo),
+    corJudogiA: mod.formatoPlacar === "LUTA" ? (p?.corJudogiA ?? null) : null,
     equipeA: p?.equipeA?.nome ?? "A definir",
     equipeB: p?.equipeB?.nome ?? "A definir",
     resultado: {
