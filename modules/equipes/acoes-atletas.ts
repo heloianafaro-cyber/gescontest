@@ -38,7 +38,11 @@ export async function incluirAtleta(_anterior: EstadoForm, formData: FormData): 
     return { erro: "Este atleta já pertence a outra delegação. Só ele mesmo pode trocar de delegação.", valores: { busca }};
   }
 
-  await prisma.usuario.update({ where: { id: atleta.id }, data: { delegacaoId: chefe.delegacaoId } });
+  // RN319: incluir o atleta é decisão do próprio chefe; encerra a exigência de aprovação e os pedidos pendentes.
+  await prisma.$transaction([
+    prisma.usuario.update({ where: { id: atleta.id }, data: { delegacaoId: chefe.delegacaoId, removidoDeDelegacao: false } }),
+    prisma.pedidoDelegacao.deleteMany({ where: { atletaId: atleta.id, status: "PENDENTE" } }),
+  ]);
   revalidatePath("/tecnico/atletas");
   return { erro: "" };
 }

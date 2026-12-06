@@ -152,11 +152,51 @@ export async function alternarAtivo(formData: FormData) {
   await prisma.$transaction(async (tx) => {
     await tx.usuario.update({
       where: { id: alvo.id },
-      data: ativar ? { ativo: true, desativadoEm: null } : { ativo: false, desativadoEm: new Date() },
+      data: ativar
+        ? { ativo: true, desativadoEm: null, desativadoPorId: null }
+        : { ativo: false, desativadoEm: new Date(), desativadoPorId: Number(sessao.user.id) },
     });
     if (!ativar) await tx.sessao.deleteMany({ where: { userId: alvo.id } });
   });
 
+  revalidatePath("/adm/contas");
+  return sair("ok", ativar ? `Conta de ${alvo.nome} reativada.` : `Conta de ${alvo.nome} desativada.`);
+}
+
+// RN316: o coordenador desativa e reativa contas de Staff e de chefe de delegação, sem depender do administrador.
+// Staff não pertence a um evento (qualquer coordenador); chefe, só o coordenador do evento da delegação dele.
+// Desativar derruba os logins abertos; o histórico fica. Não há exclusão.
+export async function alternarAtivoPorCoordenador(formData: FormData) {
+  const sessao = await exigirPerfil("PROF");
+  const usuarioId = z.coerce.number().int().positive().parse(formData.get("usuarioId"));
+  const ativar = formData.get("ativar") === "1";
+  const sair = (campo: "ok" | "erro", texto: string) =>
+    redirect(`/coordenador/contas?${campo}=${encodeURIComponent(texto)}`);
+
+  const alvo = await prisma.usuario.findUnique({
+    where: { id: usuarioId },
+    include: { delegacao: { select: { eventoId: true } } },
+  });
+  if (!alvo || (alvo.tipo !== "STAFF" && alvo.tipo !== "TECNICO")) return sair("erro", "Conta não encontrada.");
+
+  if (alvo.tipo === "TECNICO" && alvo.delegacao?.eventoId) {
+    const coordena = await prisma.eventoCoordenador.count({
+      where: { eventoId: alvo.delegacao.eventoId, usuarioId: Number(sessao.user.id) },
+    });
+    if (coordena === 0) return sair("erro", "Você não coordena o evento desta delegação.");
+  }
+
+  await prisma.$transaction(async (tx) => {
+    await tx.usuario.update({
+      where: { id: alvo.id },
+      data: ativar
+        ? { ativo: true, desativadoEm: null, desativadoPorId: null }
+        : { ativo: false, desativadoEm: new Date(), desativadoPorId: Number(sessao.user.id) },
+    });
+    if (!ativar) await tx.sessao.deleteMany({ where: { userId: alvo.id } });
+  });
+
+  revalidatePath("/coordenador/contas");
   revalidatePath("/adm/contas");
   return sair("ok", ativar ? `Conta de ${alvo.nome} reativada.` : `Conta de ${alvo.nome} desativada.`);
 }

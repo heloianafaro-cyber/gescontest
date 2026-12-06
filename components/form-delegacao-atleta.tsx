@@ -36,7 +36,11 @@ export function FormDelegacaoAtleta({ delegacoes, atualId }: Props) {
         )}
       </div>
       {estado.erro && <p className="text-sm text-red-600">{estado.erro}</p>}
-      {estado.ok && <p className="text-sm text-green-700">Delegação salva.</p>}
+      {estado.ok && (
+        <p className="text-sm text-green-700">
+          {estado.pedido ? "Pedido enviado. Aguarde a aprovação do chefe da delegação." : "Delegação salva."}
+        </p>
+      )}
       <Button type="submit" disabled={pendente}>
         {pendente ? "Salvando..." : "Salvar delegação"}
       </Button>
