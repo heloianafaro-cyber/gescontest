@@ -134,14 +134,14 @@ export default async function Suico({
               <ul className="space-y-1">
                 {jogos.map((d) => {
                   const pa = d.partida;
-                  const resumo = resumoResultado("MENTE", d.status, pa, pa?.equipeA?.nome, pa?.equipeB?.nome);
+                  const resumo = resumoResultado(torneio.tabuleiros != null ? "MENTE_EQUIPES" : "MENTE", d.status, pa, pa?.equipeA?.nome, pa?.equipeB?.nome);
                   return (
                     <li key={d.id} className="flex items-center justify-between rounded-lg border p-2 text-sm">
                       <div>
-                        <span className="mr-2 text-xs text-muted-foreground">Mesa {d.numero}</span>
-                        {pa?.equipeA?.nome} <span className="text-xs text-muted-foreground">(brancas)</span>
+                        <span className="mr-2 text-xs text-muted-foreground">{torneio.tabuleiros != null ? "Confronto" : "Mesa"} {d.numero}</span>
+                        {pa?.equipeA?.nome} {torneio.tabuleiros == null && <span className="text-xs text-muted-foreground">(brancas)</span>}
                         <span className="text-muted-foreground"> x </span>
-                        {pa?.equipeB?.nome} <span className="text-xs text-muted-foreground">(pretas)</span>
+                        {pa?.equipeB?.nome} {torneio.tabuleiros == null && <span className="text-xs text-muted-foreground">(pretas)</span>}
                         {resumo && <span className="ml-2 font-medium">{resumo}</span>}
                       </div>
                       <Link href={`${base}/jogos/${d.id}`} className="text-xs underline">
@@ -153,7 +153,7 @@ export default async function Suico({
               </ul>
               {folgas.map((x) => (
                 <p key={x.equipeId} className="text-sm text-muted-foreground">
-                  Folga: {nomes.get(x.equipeId)} (vale 1 ponto)
+                  Folga: {nomes.get(x.equipeId)} ({torneio.tabuleiros != null ? "vale vitória no confronto e todos os tabuleiros" : "vale 1 ponto"})
                 </p>
               ))}
             </div>

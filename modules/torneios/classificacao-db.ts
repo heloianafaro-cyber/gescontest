@@ -28,7 +28,11 @@ export async function tabelasDoTorneio(tx: Tx, torneioId: number) {
   // RN296-RN297: xadrez por equipes. Pontos de confronto 2/1/0 (guardados em meios-pontos: 4/2/0) e pontos de tabuleiro (meios-pontos).
   const porEquipes = formato === "MENTE" && t.tabuleiros != null;
   const principalTabuleiro = porEquipes && t.criterioPrincipal === "TABULEIRO";
-  const criterios = porEquipes
+  // RN323: suíço por equipes desempata por pontos de tabuleiro e depois pelo Buchholz dos pontos de confronto.
+  const suicoEquipes = porEquipes && t.sistemaDisputa === "SUICO";
+  const criterios = suicoEquipes
+    ? [principalTabuleiro ? "PONTOS" : "PONTOS_PRO", "BUCHHOLZ", "BUCHHOLZ_CORTE1", "SONNEBORN_BERGER"]
+    : porEquipes
     ? principalTabuleiro
       ? ["PONTOS", "CONFRONTO_DIRETO"]
       : ["PONTOS_PRO", "CONFRONTO_DIRETO"]
@@ -95,7 +99,7 @@ export async function tabelasDoTorneio(tx: Tx, torneioId: number) {
     }
     const todasAsRodadas = t.sistemaDisputa !== "SUICO" || (t.rodadasSuico != null && rodadasGeradas >= t.rodadasSuico);
     const completa = doGrupo.length > 0 && todasAsRodadas && doGrupo.every((d) => !["AGENDADA", "EM_ANDAMENTO"].includes(d.status));
-    return { grupo: g, linhas: classificar(equipes, jogos, cfg, folgas), completa, jogos };
+    return { grupo: g, linhas: classificar(equipes, jogos, cfg, folgas, porEquipes ? (t.tabuleiros ?? 0) * 2 : 0), completa, jogos };
   });
   return { torneio: t, nomes, tabelas, cfg };
 }

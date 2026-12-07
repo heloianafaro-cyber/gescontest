@@ -58,7 +58,8 @@ export type Linha = {
 };
 
 // folgas: no suíço, quem folga numa rodada ganha o ponto da vitória (RN276). Mapa: equipe -> nº de folgas.
-export function classificar(equipes: EquipeClass[], jogos: JogoClass[], cfg: ConfigClass, folgas?: Map<number, number>): Linha[] {
+// folgaTabuleiros: por equipes, quantos meios-pontos de tabuleiro vale cada folga (RN324).
+export function classificar(equipes: EquipeClass[], jogos: JogoClass[], cfg: ConfigClass, folgas?: Map<number, number>, folgaTabuleiros = 0): Linha[] {
   const base = new Map<number, Linha>();
   for (const e of equipes) {
     base.set(e.id, {
@@ -94,6 +95,9 @@ export function classificar(equipes: EquipeClass[], jogos: JogoClass[], cfg: Con
     l.jogos += n;
     l.vitorias += n;
     l.pontos += n * cfg.pontosVit;
+    // RN324 (suíço por equipes): a folga vale também todos os tabuleiros (meios-pontos por folga).
+    l.pro += n * folgaTabuleiros;
+    l.pontosPro += n * folgaTabuleiros;
   }
   for (const l of base.values()) l.saldo = l.pro - l.contra;
 

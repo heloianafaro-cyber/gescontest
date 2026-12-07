@@ -119,6 +119,12 @@ export async function gerarRodadaSuico(eventoId: number, modalidadeId: number, t
     erro("Há rodadas marcadas \"a revisar\" por causa de uma correção de resultado. Confira e marque como revisadas, ou apague essas rodadas, antes de gerar a próxima.");
   }
 
+  // RN322: por equipes, o emparelhamento usa os pontos de confronto (vitória 4, empate 2, em meios-pontos),
+  // e não os pontos de tabuleiro; o placar guardado na partida é o de tabuleiros.
+  const porEquipes = torneio.tabuleiros != null;
+  const ptsVit = porEquipes ? 4 : torneio.pontosVit;
+  const ptsEmp = porEquipes ? 2 : torneio.pontosEmp;
+
   // Situação de cada participante até aqui (resultados e folgas).
   const jog = new Map<number, JogadorSuico>(
     torneio.participantes.map((p) => [p.equipeId, { id: p.equipeId, ordem: p.posicao!, pontos: 0, brancas: 0, pretas: 0, teveFolga: false }])
@@ -141,11 +147,11 @@ export async function gerarRodadaSuico(eventoId: number, modalidadeId: number, t
       if (d.status === "ENCERRADA" || d.status === "WO") {
         const pa = p.placarA ?? 0;
         const pb = p.placarB ?? 0;
-        if (pa > pb) a.pontos += torneio.pontosVit;
-        else if (pb > pa) b.pontos += torneio.pontosVit;
+        if (pa > pb) a.pontos += ptsVit;
+        else if (pb > pa) b.pontos += ptsVit;
         else {
-          a.pontos += torneio.pontosEmp;
-          b.pontos += torneio.pontosEmp;
+          a.pontos += ptsEmp;
+          b.pontos += ptsEmp;
         }
       }
     }
@@ -153,7 +159,7 @@ export async function gerarRodadaSuico(eventoId: number, modalidadeId: number, t
     for (const j of jog.values()) {
       if (!jogaram.has(j.id)) {
         j.teveFolga = true;
-        j.pontos += torneio.pontosVit;
+        j.pontos += ptsVit;
       }
     }
   }
@@ -181,7 +187,7 @@ export async function gerarRodadaSuico(eventoId: number, modalidadeId: number, t
     )
   );
   atualizar(eventoId, modalidadeId, torneioId);
-  const aviso = folga ? ` Folga na rodada ${proximo}: sorteada pela posição (vale 1 ponto).` : "";
+  const aviso = folga ? ` Folga na rodada ${proximo}: sorteada pela posição (${porEquipes ? "vale vitória no confronto e todos os tabuleiros" : "vale 1 ponto"}).` : "";
   redirect(`${r.suico}?ok=${encodeURIComponent(`Rodada ${proximo} gerada.${aviso}`)}`);
 }
 

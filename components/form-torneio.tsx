@@ -59,7 +59,7 @@ export function FormTorneio({ acao, rotuloBotao, formato, config = configPadrao,
 
   const equipes = formato === "MENTE" && porEquipes;
   const equipesLuta = formato === "LUTA" && porEquipes; // RN305: luta por equipes
-  const sistemas = sistemasDoFormato(formato).filter((s) => !(equipes && s.valor === "SUICO")); // suíço por equipes: etapa futura
+  const sistemas = sistemasDoFormato(formato); // RN322: o suíço também vale por equipes
   const [sistema, setSistema] = useState(
     valor("sistemaDisputa", sistemas.length === 1 ? sistemas[0].valor : "")
   );

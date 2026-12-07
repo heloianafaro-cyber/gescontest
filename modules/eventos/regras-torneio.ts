@@ -40,7 +40,6 @@ export function montarDados(formato: string | null, d: DadosTorneio, cfg: Config
   let tabuleiros: number | null = null;
   let criterioPrincipal: string | null = null;
   if (equipes) {
-    if (suico) return { erro: "O sistema suíço por equipes ainda não está disponível. Use rodízio ou eliminatória." };
     if (d.sistemaDisputa === "MISTO") return { erro: "Sistema inválido para esta modalidade." };
     if (d.tabuleiros === undefined || d.tabuleiros < 2 || d.tabuleiros > 10) {
       return { erro: "Informe o número de tabuleiros (de 2 a 10)." };
